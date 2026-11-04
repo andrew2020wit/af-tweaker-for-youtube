@@ -1,3 +1,30 @@
+2026-11-04 v 8.3.0
+    The export no longer takes the transcript, chapters or title left from the previous video, including during an ad before the new video.
+    "Load transcript and open chapters" waits for the transcript of the new video instead of cancelling its loading.
+    A transcript line with a time in another format is skipped; the rest of the transcript is no longer lost.
+    Chapter links in the new tab view lead to the chapter time in the video, without playlist and other parameters.
+    The new tab view can be reloaded.
+    Speed is not forced on live streams and Shorts; YouTube's own speed control works there.
+    A speed set right after opening another video is remembered for that video's channel.
+    Copy URL and the settings page report when copying or saving fails.
+    The export and the speed memory work on clip pages.
+2026-11-04 v 8.2.0
+    Button icons follow the YouTube theme, so they are visible in the dark theme.
+    The copied link and the export links keep only the video id (and the time in time links): no playlist, tracking or other parameters.
+    The export takes the video title without the notification count, like "(3)".
+    The export refuses the transcript left on the page from the previous video.
+    The transcript is also read while the chapters tab is open; a broken transcript line no longer breaks the export.
+    Speed is set on the main player; the extension no longer runs on YouTube Music, YouTube Studio and the mobile site.
+    Settings: the font size is checked before saving; an empty value restores the default 20px.
+2026-11-04 v 8.1.0
+    Export stops if the transcript is not loaded, instead of saving an empty file.
+    Chapters are placed exactly: the transcript is split by chapters, so no chapter is lost or shifted.
+    Speed is remembered by the unique channel link (@handle) instead of the channel name; speeds saved earlier are kept.
+    No console errors on pages without a video.
+    Transcript font size is 20px by default.
+2026-11-04 v 8.0.0
+    Split the load transcript button: one only loads the transcript, the other also opens the chapters tab.
+    Opening the chapters tab waits for the transcript to load, so it no longer fails or breaks the transcript loading.
 2026-09-07 v 7.0.0
     Remembers the last speed for the last 50 channels. Auto restore speed on reload.
     Highlight the current speed button.

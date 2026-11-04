@@ -1,0 +1,14 @@
+{
+  "name": "youtube-transcript-to-text",
+  "private": true,
+  "description": "Development tooling for the extension; the extension itself is youtube-transcript-to-text-extension/ and has no dependencies.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "jsdom": "^30.1.3",
+    "vitest": "^5.1.0"
+  }
+}

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Save YouTube Transcript as a formated text",
-  "version": "7.0.0",
+  "version": "8.3.0",
   "description": "Save YouTube Transcript as a formated text file",
   "permissions": ["clipboardWrite", "storage"],
   "options_ui": {
@@ -14,14 +14,17 @@
   },
   "content_scripts": [
     {
-      "matches": ["*://*.youtube.com/*"],
+      "matches": ["*://www.youtube.com/*"],
       "js": ["main.js"],
       "run_at": "document_end"
     }
   ],
   "browser_specific_settings": {
     "gecko": {
-      "id": "youtube-transcript-to-text@andrew2020wit"
+      "id": "youtube-transcript-to-text@andrew2020wit",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
     }
   }
 }

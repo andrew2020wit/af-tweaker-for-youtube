@@ -80,9 +80,19 @@
             background-color: #004dc0;
         }
 
+        .hint {
+            margin-top: 6px;
+            font-size: 12px;
+            color: #666;
+        }
+
         #status {
             font-size: 14px;
             color: #2e7d32;
+        }
+
+        #status.error {
+            color: #c62828;
         }
     </style>
 </head>
@@ -92,6 +102,7 @@
         <div class="form-group">
             <label for="transcript-font-size">transcript font size</label>
             <input type="text" id="transcript-font-size" placeholder="20px">
+            <div class="hint">A CSS font size, for example 20px or 1.5rem. Leave empty for the default, 20px.</div>
         </div>
         <div class="actions">
             <button id="save-button">Save</button>

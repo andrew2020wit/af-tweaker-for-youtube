@@ -20,15 +20,17 @@ Now it's an extension with several features that I sometimes use.
 - Open the transcript into a new tab to read it more conveniently
 - Save YouTube Transcript as a formated text file (md file, you can use any text editor, or Visual Studio Code)
 - Add a button to double YouTube speed
-- Add a button to copy the cleared url to clipboard (without the time and playlist)
+- Add a button to copy the cleared url to clipboard (only the video id is kept: the time, playlist and all other parameters are removed)
 
 If you turn it on, it will reset the speed for the video player, so you can set speed only with this extension.
+Live streams are the exception: there YouTube's own speed control keeps working.
 
 It remembers the speed and restores it when you reload the page (up to 50 channels).
 
 ## Limitations
 
-- If the page has more than one video player (picture in picture), then only the first one will be affected with changing speed.
+- Only the main player is affected by the speed: not picture-in-picture, Shorts or the previews on hover.
+- The extension works only on www.youtube.com, not on YouTube Music, YouTube Studio or the mobile site (m.youtube.com).
 
 ## Screenshots
 
@@ -37,5 +39,14 @@ It remembers the speed and restores it when you reload the page (up to 50 channe
 ![2.png](screens/1/2.png)
 
 ![3.png](screens/1/3.png)
+
+## Development
+
+The extension itself has no dependencies. Automated tests (Vitest + jsdom) need Node.js:
+
+```bash
+npm install
+npm test
+```
 
 ## Licence: MIT
