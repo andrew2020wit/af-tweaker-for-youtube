@@ -77,6 +77,11 @@ When bumping the version, update `version` in [manifest.json](af-tweaker-for-you
 at the top of [changelog.txt](af-tweaker-for-youtube-extension/changelog.txt), in the format of the existing entries: a `YYYY-MM-DD v X.Y.Z` line
 followed by lines indented with 4 spaces, one change per line, without bullet characters.
 
+## Video guide
+
+[video-guide/](video-guide/) records and builds the video guide of the extension on live YouTube, see its [README.md](video-guide/README.md).
+The tests do not cover it. When a feature shown in the guide changes, update the scene in `record.js` and the captions in `texts.js`.
+
 ## Architecture notes (main.js, regular videos)
 
 Everything runs inside one closure injected at `document_end`. Key pieces, since the control flow isn't obvious from any single function:

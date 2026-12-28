@@ -21,3 +21,6 @@ Thumbs.db
 
 # Dependencies
 node_modules/
+
+# Recorded scenes and rendered videos of the guide
+/video-guide/output/
