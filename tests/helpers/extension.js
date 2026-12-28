@@ -6,7 +6,10 @@ import { vi } from 'vitest';
 // the global URL is jsdom's here, which node:fs does not accept, so resolve a plain path
 export const extensionDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../af-tweaker-for-youtube-extension');
 
-const mainScriptSource = readFileSync(path.join(extensionDirectory, 'main.js'), 'utf8');
+const manifest = JSON.parse(readFileSync(path.join(extensionDirectory, 'manifest.json'), 'utf8'));
+const contentScriptSources = manifest.content_scripts
+    .flatMap(contentScript => contentScript.js)
+    .map(fileName => readFileSync(path.join(extensionDirectory, fileName), 'utf8'));
 
 const idPrefix = 'af-tweaker-for-youtube-';
 
@@ -21,6 +24,12 @@ export const buttonPollMilliseconds = 1000;
 export const speedCheckMilliseconds = 200;
 export const transcriptVideoCheckMilliseconds = 500;
 export const downloadUrlLifetimeMilliseconds = 40000;
+export const shortsCheckMilliseconds = 200;
+
+export const shortsButtonIds = {
+    fullscreen: idPrefix + 'shorts-fullscreen',
+    doubleSpeed: idPrefix + 'shorts-double-speed',
+};
 
 export const buttonIds = {
     loadTranscript: idPrefix + 'reload',
@@ -33,8 +42,11 @@ export const buttonIds = {
     doubleSpeed: idPrefix + 'double-speed',
 };
 
+/** @type {Parameters<typeof window.addEventListener>[]} */
+const windowListeners = [];
+
 /**
- * Runs main.js the way the browser runs the content script at document_end.
+ * Runs the content scripts (main.js and shorts.js) the way the browser runs them at document_end.
  * Browser APIs that jsdom lacks are replaced with recorders. Needs fake timers: the script starts endless timer loops.
  *
  * @param {{chrome?: object, waitForButtons?: boolean}} [options]
@@ -81,7 +93,21 @@ export function startExtension(options = {}) {
         vi.stubGlobal('chrome', chrome);
     }
 
-    new Function(mainScriptSource)();
+    // the window outlives a test, so its listeners are recorded to be removed after the test, see removeWindowListeners
+    const addWindowListener = window.addEventListener;
+
+    window.addEventListener = (...listenerArguments) => {
+        windowListeners.push(listenerArguments);
+        addWindowListener.apply(window, listenerArguments);
+    };
+
+    try {
+        for (const contentScriptSource of contentScriptSources) {
+            new Function(contentScriptSource)();
+        }
+    } finally {
+        window.addEventListener = addWindowListener;
+    }
 
     if (waitForButtons) {
         vi.advanceTimersByTime(buttonPollMilliseconds);
@@ -97,7 +123,16 @@ export function startExtension(options = {}) {
 }
 
 /**
- * @param {string} buttonId one of buttonIds
+ * Removes the window listeners of the content scripts started in the test.
+ */
+export function removeWindowListeners() {
+    for (const listenerArguments of windowListeners.splice(0)) {
+        window.removeEventListener(...listenerArguments);
+    }
+}
+
+/**
+ * @param {string} buttonId one of buttonIds or shortsButtonIds
  */
 export function clickButton(buttonId) {
     const button = document.getElementById(buttonId);

@@ -5,15 +5,31 @@ This file provides guidance to AI coding agents when working with code in this r
 ## What this is
 
 A browser extension (Chrome + Firefox, Manifest V3) called "AF Tweaker for YouTube" (up to 8.3.0: "Save YouTube Transcript as a formated text").
-It injects UI into YouTube's watch page to load/export the transcript and adds a few playback-speed conveniences.
+It injects UI into YouTube's watch page to load/export the transcript and adds a few playback-speed conveniences;
+on Shorts it adds its own, separate set of features.
 Published on the Chrome Web Store and addons.mozilla.org.
 
 [SPEC.md](SPEC.md) describes the extension's functionality and behavior; keep it in sync when changing behavior.
 
+## Regular YouTube vs Shorts
+
+Always tell apart the functionality for regular YouTube (the watch page: `/watch`, `/live/<id>`, `/clip/<id>`) and for Shorts (`/shorts/<id>`).
+They have different pages, players (`#movie_player` and `#shorts-player`) and DOM, and YouTube switches between them without a page load,
+keeping the hidden one in the DOM.
+
+- For every new feature or change, first decide where it works and where it does not: regular videos, Shorts or both.
+  If the request does not make it clear, ask the user.
+- Regular videos are in `main.js`, Shorts are in `shorts.js`. A feature of one must not affect the other.
+- Say where the feature works in [SPEC.md](SPEC.md) and in the changelog, and group its setting under the matching heading of the options page.
+- Test both sides: that the feature works where it should and does nothing where it should not.
+
+## Source files
+
 All extension source lives in [af-tweaker-for-youtube-extension/](af-tweaker-for-youtube-extension/):
-- [manifest.json](af-tweaker-for-youtube-extension/manifest.json) — MV3 manifest; single content script (`main.js`) matched against `*://www.youtube.com/*` (not YouTube Music, Studio or the mobile site), plus an options page.
-- [main.js](af-tweaker-for-youtube-extension/main.js) — the entire content script (single IIFE `runAfTweakerForYoutube`, no modules/bundler).
-- [options.html](af-tweaker-for-youtube-extension/options.html) / [options.js](af-tweaker-for-youtube-extension/options.js) — settings page (currently just transcript font size), persisted via `chrome.storage.local`.
+- [manifest.json](af-tweaker-for-youtube-extension/manifest.json) — MV3 manifest; two content scripts (`main.js`, `shorts.js`) matched against `*://www.youtube.com/*` (not YouTube Music, Studio or the mobile site), plus an options page.
+- [main.js](af-tweaker-for-youtube-extension/main.js) — the content script for regular videos (single IIFE `runAfTweakerForYoutube`, no modules/bundler).
+- [shorts.js](af-tweaker-for-youtube-extension/shorts.js) — the content script for Shorts (single IIFE `runAfTweakerForYoutubeShorts`). The two scripts share no code or state.
+- [options.html](af-tweaker-for-youtube-extension/options.html) / [options.js](af-tweaker-for-youtube-extension/options.js) — settings page (transcript font size, Shorts buttons), persisted via `chrome.storage.local`.
 - [changelog.txt](af-tweaker-for-youtube-extension/changelog.txt) — dated, hand-written changelog; update this when shipping a version bump.
 
 The extension has no build system, bundler or dependencies — plain JS/HTML/CSS loaded directly by the browser.
@@ -25,8 +41,8 @@ Run the automated tests after every change (see [Tests](#tests)), then load unpa
 
 1. Chrome: `chrome://extensions` → enable Developer mode → "Load unpacked" → select `af-tweaker-for-youtube-extension/`.
 2. Firefox: `about:debugging#/runtime/this-firefox` → "Load Temporary Add-on" → select `af-tweaker-for-youtube-extension/manifest.json`.
-3. After editing `main.js`/`options.js`, click the reload icon for the extension in the browser's extensions page, then reload the YouTube tab to re-inject the content script.
-4. Verify manually on a real `youtube.com/watch?v=...` page: the tests run against simplified fixtures, not against live YouTube.
+3. After editing `main.js`/`shorts.js`/`options.js`, click the reload icon for the extension in the browser's extensions page, then reload the YouTube tab to re-inject the content script.
+4. Verify manually on a real `youtube.com/watch?v=...` or `youtube.com/shorts/...` page, whichever the change is for: the tests run against simplified fixtures, not against live YouTube.
 
 ## Tests
 
@@ -37,8 +53,9 @@ Vitest + jsdom, in [tests/](tests/). Install once with `npm install`, then:
 
 How they work:
 
-- Black-box: [tests/helpers/extension.js](tests/helpers/extension.js) runs `main.js` unchanged (as the browser runs the content script), with fake timers and recorders for browser APIs jsdom lacks (`URL.createObjectURL`, downloads, `window.open`, `navigator.clipboard`, `alert`, `chrome.storage`). Tests click the extension buttons and check the result: the Markdown file, the new-tab HTML, `playbackRate`, `localStorage`, the panel state.
+- Black-box: [tests/helpers/extension.js](tests/helpers/extension.js) runs the content scripts of the manifest unchanged (as the browser runs them), with fake timers and recorders for browser APIs jsdom lacks (`URL.createObjectURL`, downloads, `window.open`, `navigator.clipboard`, `alert`, `chrome.storage`). Tests click the extension buttons and check the result: the Markdown file, the new-tab HTML, `playbackRate`, `localStorage`, the panel state.
 - [tests/helpers/youtube-page.js](tests/helpers/youtube-page.js) renders a simplified watch page with only the elements `main.js` reads, using the live page's tag names, ids and attributes, and imitates the transcript panel: "Show transcript" loads segments after a delay, clicking "Chapters" during loading cancels it, the tabs share one panel and "Chapters" removes the segments (with the `legacy` markup, the tabs switch panels), and navigation to another video keeps the previous transcript rendered until `replaceTranscript()`. Navigation has two steps, as on the live site: `changeUrl()`, then `showVideo()` (the page header switches to the new video later than the URL, up to the end of an ad); `navigate()` does both. When YouTube changes its markup and the extension is fixed for it, update this fixture to the new live DOM first.
+- [tests/helpers/shorts-page.js](tests/helpers/shorts-page.js) does the same for the Shorts page and `shorts.js`; `openShort()` imitates the switch to the next Short.
 - jsdom quirks: [tests/setup.js](tests/setup.js) polyfills `innerText` with `textContent`; jsdom's selector engine fails `#id <descendant>` selectors when the id repeats (YouTube repeats ids in list items), so `main.js` uses `[id=...]` there.
 - Keep [SPEC.md](SPEC.md) and the tests in sync: a behavior change should come with a test.
 
@@ -49,7 +66,7 @@ When bumping the version, update `version` in [manifest.json](af-tweaker-for-you
 at the top of [changelog.txt](af-tweaker-for-youtube-extension/changelog.txt), in the format of the existing entries: a `YYYY-MM-DD v X.Y.Z` line
 followed by lines indented with 4 spaces, one change per line, without bullet characters.
 
-## Architecture notes (main.js)
+## Architecture notes (main.js, regular videos)
 
 Everything runs inside one closure injected at `document_end`. Key pieces, since the control flow isn't obvious from any single function:
 
@@ -64,3 +81,15 @@ Everything runs inside one closure injected at `document_end`. Key pieces, since
 - **New tab view**: `openHtmlWithBlob()` does not revoke the Blob URL after the page loads, so the opened tab can be reloaded; the URL lives until the YouTube tab is closed or reloaded.
 - **All DOM queries are YouTube-selector-dependent** (`ytd-*` custom elements, YouTube's internal class/attribute names). Any breakage after a YouTube frontend change should be diagnosed by re-inspecting the live DOM for the relevant selector, not by assuming the extension's logic is wrong.
 - `escapeHtml()` is used when building the new-tab HTML view (`makeHtml`) since it injects transcript/title text into `innerHTML`-equivalent string concatenation — preserve this when touching that path to avoid XSS via video titles/transcript text.
+
+## Architecture notes (shorts.js, Shorts)
+
+- **One player, a new action bar for every Short**: all Shorts play in the same `#shorts-player video` element. On a switch, it gets a new source (the browser resets the speed to 1),
+  about 150ms later the URL changes, and then YouTube renders a new `reel-action-bar-view-model` (the column with "Like"). So a 200ms loop adds the buttons again (`addButtons()`)
+  and drops the double speed when the video id or the source changes (`checkDoubleSpeed()`).
+- **Fullscreen** is requested for `document.documentElement`, not for the player or `ytd-shorts`: only then YouTube turns on its own fullscreen layout (`ytd-shorts[is-fullscreen]`),
+  and the comments and dialogs, which are outside `ytd-shorts`, stay visible.
+- **Hiding YouTube's buttons** is CSS only. The labels are localized and the order varies (an ad has a menu in place of "Remix"), so "Share" and "Remix" are matched by the start of their icon path;
+  when YouTube changes the icons, update the paths in `shorts.js` and in the fixture. "Save" is the only `toggle-button-view-model` right in the bar.
+- **Space** is handled on `window` in the capture phase, before YouTube and the focused button; text fields, dialogs and menus (`ytd-popup-container`) keep it.
+- The settings keys and their default values are listed both in `shorts.js` and in `options.js`; keep them in sync.

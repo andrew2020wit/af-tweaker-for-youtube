@@ -59,7 +59,7 @@ describe('transcript font size', () => {
         const styles = [...document.head.querySelectorAll('style')].map(style => style.textContent).join('\n');
 
         expect(getTranscriptFontSize()).toBe('20px');
-        expect(styles).not.toContain('display: none');
+        expect(styles).not.toContain('ytd-app');
         // the highlight of the current speed button is in a style element of its own
         expect(styles).toContain(`.${activeButtonClass}`);
     });

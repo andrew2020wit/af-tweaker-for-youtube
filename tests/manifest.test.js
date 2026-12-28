@@ -10,6 +10,10 @@ describe('manifest', () => {
         expect(manifest.content_scripts.map(contentScript => contentScript.matches)).toEqual([['*://www.youtube.com/*']]);
     });
 
+    it('runs separate content scripts for regular videos and for Shorts', () => {
+        expect(manifest.content_scripts.map(contentScript => contentScript.js)).toEqual([['main.js', 'shorts.js']]);
+    });
+
     it('keeps the Firefox id from before the rename, so that installed copies get updates', () => {
         expect(manifest.browser_specific_settings.gecko.id).toBe('youtube-transcript-to-text@andrew2020wit');
     });

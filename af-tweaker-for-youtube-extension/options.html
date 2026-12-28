@@ -58,6 +58,23 @@
             border-color: #065fd4;
         }
 
+        h2 {
+            font-size: 16px;
+            margin: 0 0 12px;
+            color: #222;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 400;
+        }
+
+        .checkbox-label input {
+            margin: 0;
+        }
+
         .actions {
             display: flex;
             align-items: center;
@@ -99,10 +116,18 @@
 <body>
     <div class="container">
         <h1>Settings</h1>
+        <h2>Regular videos</h2>
         <div class="form-group">
             <label for="transcript-font-size">transcript font size</label>
             <input type="text" id="transcript-font-size" placeholder="20px">
             <div class="hint">A CSS font size, for example 20px or 1.5rem. Leave empty for the default, 20px.</div>
+        </div>
+        <h2>Shorts</h2>
+        <div class="form-group">
+            <label class="checkbox-label"><input type="checkbox" id="shorts-fullscreen-button-shown"> show the fullscreen button</label>
+            <label class="checkbox-label"><input type="checkbox" id="shorts-save-button-hidden"> hide YouTube's "Save" button</label>
+            <label class="checkbox-label"><input type="checkbox" id="shorts-share-button-hidden"> hide YouTube's "Share" button</label>
+            <label class="checkbox-label"><input type="checkbox" id="shorts-remix-button-hidden"> hide YouTube's "Remix" button</label>
         </div>
         <div class="actions">
             <button id="save-button">Save</button>

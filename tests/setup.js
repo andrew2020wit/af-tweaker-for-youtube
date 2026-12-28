@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, vi } from 'vitest';
+import { removeWindowListeners } from './helpers/extension.js';
 
 // jsdom does not implement innerText; for the simplified fixtures it equals textContent
 if (!('innerText' in HTMLElement.prototype)) {
@@ -19,6 +20,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    removeWindowListeners();
     vi.clearAllTimers();
     vi.useRealTimers();
     vi.restoreAllMocks();

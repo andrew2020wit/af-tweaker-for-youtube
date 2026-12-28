@@ -5,13 +5,27 @@ const statusElement = document.getElementById('status');
 const transcriptFontSizeLSKey = 'transcriptFontSizeYtExt';
 const statusMilliseconds = 1500;
 
+// chrome.storage.local keys of the Shorts settings; shorts.js has the same keys and default values
+const checkboxSettings = [
+    { key: 'isShortsFullscreenButtonShown', elementId: 'shorts-fullscreen-button-shown', defaultValue: true },
+    { key: 'isShortsSaveButtonHidden', elementId: 'shorts-save-button-hidden', defaultValue: false },
+    { key: 'isShortsShareButtonHidden', elementId: 'shorts-share-button-hidden', defaultValue: false },
+    { key: 'isShortsRemixButtonHidden', elementId: 'shorts-remix-button-hidden', defaultValue: false },
+];
+
 let statusTimer = null;
 
 function restoreOptions() {
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-        chrome.storage.local.get([transcriptFontSizeLSKey], (result) => {
+        const keys = [transcriptFontSizeLSKey, ...checkboxSettings.map(setting => setting.key)];
+
+        chrome.storage.local.get(keys, (result) => {
             if (result && result[transcriptFontSizeLSKey]) {
                 fontSizeInput.value = result[transcriptFontSizeLSKey];
+            }
+
+            for (const setting of checkboxSettings) {
+                document.getElementById(setting.elementId).checked = result?.[setting.key] ?? setting.defaultValue;
             }
         });
     }
@@ -24,10 +38,18 @@ function saveOptions() {
         return;
     }
 
+    const checkboxValues = Object.fromEntries(checkboxSettings.map(setting => {
+        return [setting.key, document.getElementById(setting.elementId).checked];
+    }));
+
     // an empty value restores the default font size
     if (!value) {
         chrome.storage.local.remove(transcriptFontSizeLSKey, () => {
-            showStorageResult('Default font size restored.');
+            if (showStorageError()) {
+                return;
+            }
+
+            saveItems(checkboxValues);
         });
 
         return;
@@ -39,26 +61,35 @@ function saveOptions() {
         return;
     }
 
-    chrome.storage.local.set({ [transcriptFontSizeLSKey]: value }, () => {
-        showStorageResult('Options saved.');
+    saveItems({ [transcriptFontSizeLSKey]: value, ...checkboxValues });
+}
+
+/**
+ * @param {Record<string, string|boolean>} items
+ */
+function saveItems(items) {
+    chrome.storage.local.set(items, () => {
+        if (!showStorageError()) {
+            showStatus('Options saved.');
+        }
     });
 }
 
 /**
- * Shows the result of a chrome.storage write; call it from the write callback, where chrome.runtime.lastError is set.
+ * Shows the error of a chrome.storage write; call it from the write callback, where chrome.runtime.lastError is set.
  *
- * @param {string} successMessage
+ * @returns {boolean} true if the write failed
  */
-function showStorageResult(successMessage) {
+function showStorageError() {
     const error = chrome.runtime?.lastError;
 
-    if (error) {
-        showStatus('Not saved: ' + error.message, true);
-
-        return;
+    if (!error) {
+        return false;
     }
 
-    showStatus(successMessage);
+    showStatus('Not saved: ' + error.message, true);
+
+    return true;
 }
 
 /**

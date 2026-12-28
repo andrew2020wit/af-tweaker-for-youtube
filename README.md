@@ -29,9 +29,16 @@ Live streams are the exception: there YouTube's own speed control keeps working.
 
 It remembers the speed and restores it when you reload the page (up to 50 channels).
 
+On Shorts it works differently:
+
+- Add a fullscreen button (it can be turned off in the settings)
+- Add a button to double the speed of the current video; the next video starts at the normal speed
+- Play and pause with Space
+- Hide YouTube's "Save", "Share" and "Remix" buttons (each has its own checkbox in the settings)
+
 ## Limitations
 
-- Only the main player is affected by the speed: not picture-in-picture, Shorts or the previews on hover.
+- Only the main player is affected by the remembered speed: not picture-in-picture, Shorts or the previews on hover.
 - The extension works only on www.youtube.com, not on YouTube Music, YouTube Studio or the mobile site (m.youtube.com).
 
 ## Screenshots

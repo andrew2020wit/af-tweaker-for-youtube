@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AF Tweaker for YouTube",
-  "version": "9.1.0",
+  "version": "9.2.0",
   "description": "Playback speed per channel, transcript export to Markdown, clean video links. YouTube™ is a trademark of Google LLC.",
   "permissions": ["clipboardWrite", "storage"],
   "options_ui": {
@@ -15,7 +15,7 @@
   "content_scripts": [
     {
       "matches": ["*://www.youtube.com/*"],
-      "js": ["main.js"],
+      "js": ["main.js", "shorts.js"],
       "run_at": "document_end"
     }
   ],

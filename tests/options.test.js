@@ -33,6 +33,13 @@ function openOptionsPage(storedItems = {}) {
     };
 }
 
+/**
+ * @returns {Record<string, boolean>} the checkbox states by the checkbox id
+ */
+function getCheckboxStates() {
+    return Object.fromEntries([...document.querySelectorAll('input[type=checkbox]')].map(checkbox => [checkbox.id, checkbox.checked]));
+}
+
 describe('options page', () => {
     beforeEach(() => {
         document.body.replaceChildren();
@@ -65,7 +72,7 @@ describe('options page', () => {
         saveButton.click();
 
         expect(fontSizeStorageKey in chrome.items).toBe(false);
-        expect(status.textContent).toBe('Default font size restored.');
+        expect(status.textContent).toBe('Options saved.');
     });
 
     it('does not save a value that is not a font size and shows an error until the next save', () => {
@@ -85,6 +92,46 @@ describe('options page', () => {
         expect(chrome.items[fontSizeStorageKey]).toBe('22px');
         expect(status.textContent).toBe('Options saved.');
         expect(status.classList.contains('error')).toBe(false);
+    });
+
+    it('shows the default Shorts settings: the fullscreen button is on, nothing is hidden', () => {
+        openOptionsPage();
+
+        expect(getCheckboxStates()).toEqual({
+            'shorts-fullscreen-button-shown': true,
+            'shorts-save-button-hidden': false,
+            'shorts-share-button-hidden': false,
+            'shorts-remix-button-hidden': false,
+        });
+    });
+
+    it('shows the saved Shorts settings', () => {
+        openOptionsPage({ isShortsFullscreenButtonShown: false, isShortsShareButtonHidden: true });
+
+        expect(getCheckboxStates()).toEqual({
+            'shorts-fullscreen-button-shown': false,
+            'shorts-save-button-hidden': false,
+            'shorts-share-button-hidden': true,
+            'shorts-remix-button-hidden': false,
+        });
+    });
+
+    it.each(['', '22px'])('saves the Shorts settings together with the font size "%s"', (fontSize) => {
+        const { chrome, input, saveButton, status } = openOptionsPage();
+
+        input.value = fontSize;
+        document.getElementById('shorts-fullscreen-button-shown').click();
+        document.getElementById('shorts-remix-button-hidden').click();
+        saveButton.click();
+
+        expect(chrome.items).toEqual({
+            ...(fontSize && { [fontSizeStorageKey]: fontSize }),
+            isShortsFullscreenButtonShown: false,
+            isShortsSaveButtonHidden: false,
+            isShortsShareButtonHidden: false,
+            isShortsRemixButtonHidden: true,
+        });
+        expect(status.textContent).toBe('Options saved.');
     });
 
     it.each([
