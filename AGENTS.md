@@ -23,6 +23,12 @@ keeping the hidden one in the DOM.
 - Say where the feature works in [SPEC.md](SPEC.md) and in the changelog, and group its setting under the matching heading of the options page.
 - Test both sides: that the feature works where it should and does nothing where it should not.
 
+## README translations
+
+[README.md](README.md) (English) is the source; its translations are `README.<language>.md`: `uk`, `ru`, `de`, `es`, `fr`, `it`.
+Start every edit in the English file, then bring the same change to all the translations, in the same commit.
+The structure is the same line by line. The names of YouTube's buttons stay in English, as on the options page.
+
 ## Source files
 
 All extension source lives in [af-tweaker-for-youtube-extension/](af-tweaker-for-youtube-extension/):

@@ -1,5 +1,7 @@
 # AF Tweaker for YouTube™
 
+**English** | [Українська](README.uk.md) | [Русский](README.ru.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md)
+
 Formerly "Save YouTube Transcript as a formated text file".
 
 https://youtu.be/3clVUVhE4jA
@@ -14,7 +16,7 @@ Now it's an extension with several features that I sometimes use.
 
 ## Firefox extension
 
-[addons.mozilla.org](https://addons.mozilla.org/ru/firefox/addon/youtube-transcript-to-text/)
+[addons.mozilla.org](https://addons.mozilla.org/firefox/addon/youtube-transcript-to-text/)
 
 ## Functionality
 
