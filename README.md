@@ -36,6 +36,8 @@ On Shorts it works differently:
 - Play and pause with Space
 - Hide YouTube's "Save", "Share" and "Remix" buttons (each has its own checkbox in the settings)
 
+On the home page, Space scrolls by whole rows of videos: the top row is fully visible, right under the YouTube header.
+
 ## Limitations
 
 - Only the main player is affected by the remembered speed: not picture-in-picture, Shorts or the previews on hover.

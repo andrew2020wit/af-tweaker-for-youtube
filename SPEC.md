@@ -1,7 +1,7 @@
 # Specification: AF Tweaker for YouTube
 
 This document describes what the extension does and how it behaves, as implemented in version 9.2.0.
-The source of truth is [main.js](af-tweaker-for-youtube-extension/main.js) (regular videos) and [shorts.js](af-tweaker-for-youtube-extension/shorts.js) (Shorts); update this file when behavior changes.
+The source of truth is [main.js](af-tweaker-for-youtube-extension/main.js) (regular videos), [shorts.js](af-tweaker-for-youtube-extension/shorts.js) (Shorts) and [home.js](af-tweaker-for-youtube-extension/home.js) (the home page); update this file when behavior changes.
 
 ## 1. Purpose
 
@@ -14,23 +14,26 @@ The extension adds a row of buttons to the YouTube watch page to:
 
 On Shorts it has a separate set of features (10): a fullscreen button, a double speed button, play/pause with Space, and hiding some of YouTube's buttons.
 
+On the home page, Space scrolls the videos by whole rows (11).
+
 Where the features work:
 
-| Feature                                              | Regular videos (`/watch`, `/live/<id>`, `/clip/<id>`) | Shorts (`/shorts/<id>`) |
-|------------------------------------------------------|---------------------------------------------------------|-------------------------|
-| Button row, transcript, export, copy URL (3–7)       | yes                                                     | no                      |
-| Playback speed remembered per channel (8)            | yes                                                     | no                      |
-| Transcript font size (9)                             | yes                                                     | no                      |
-| Fullscreen and double speed buttons (10.1–10.3)      | no                                                      | yes                     |
-| Play/pause with Space (10.4)                         | no (YouTube has its own)                                | yes                     |
-| Hiding "Save", "Share" and "Remix" (10.5)            | no                                                      | yes                     |
+| Feature                                              | Regular videos (`/watch`, `/live/<id>`, `/clip/<id>`) | Shorts (`/shorts/<id>`) | Home page (`/`) |
+|------------------------------------------------------|---------------------------------------------------------|-------------------------|-----------------|
+| Button row, transcript, export, copy URL (3–7)       | yes                                                     | no                      | no              |
+| Playback speed remembered per channel (8)            | yes                                                     | no                      | no              |
+| Transcript font size (9)                             | yes                                                     | no                      | no              |
+| Fullscreen and double speed buttons (10.1–10.3)      | no                                                      | yes                     | no              |
+| Play/pause with Space (10.4)                         | no (YouTube has its own)                                | yes                     | no              |
+| Hiding "Save", "Share" and "Remix" (10.5)            | no                                                      | yes                     | no              |
+| Space scrolls by whole rows of videos (11)           | no                                                      | no                      | yes             |
 
 ## 2. Platform and packaging
 
 - Browser extension, Manifest V3, published for Chrome (Chrome Web Store) and Firefox (addons.mozilla.org, gecko id `youtube-transcript-to-text@andrew2020wit`).
   The gecko id keeps the name the extension had up to 8.3.0: with another id, Firefox would treat it as a different add-on and stop updating installed copies.
 - Permissions: `clipboardWrite`, `storage`.
-- Two content scripts, `main.js` for regular videos and `shorts.js` for Shorts, injected at `document_end` into every page matching `*://www.youtube.com/*`.
+- Three content scripts, `main.js` for regular videos, `shorts.js` for Shorts and `home.js` for the home page, injected at `document_end` into every page matching `*://www.youtube.com/*`.
   Other YouTube sites (YouTube Music, YouTube Studio, the mobile site `m.youtube.com`) have no watch page the extension works with, so it does not run there.
 - For Firefox, `data_collection_permissions` declares that the extension collects no data (`required: ["none"]`).
 - An options page, `options.html` / `options.js`.
@@ -354,7 +357,21 @@ The options page has a "Shorts" group of checkboxes. They are saved with the "Sa
 YouTube's buttons are recognized in any language: "Save" as the toggle button right in the column, "Share" and "Remix" by their icons.
 A button whose icon YouTube has changed is not hidden until the extension is updated.
 
-## 11. Stored data
+## 11. Home page: scrolling with Space
+
+Works only on the home page (`/`), not on the other pages with a grid of videos (subscriptions, channels, search). There is no setting for it.
+
+- Space scrolls down by one page, like the browser does, but the new page starts with a whole row of videos: the top edge of the row is right under YouTube's header
+  (the search bar and the bar with topics, which stay on the screen). It is one smooth scroll, or a jump if the user has turned animations off in the system.
+- The row is chosen by where the page would start without the alignment, that is, by the row cut by the bottom edge of the screen:
+  if more than 50% of its height would be visible on the new page, the page starts with this row, otherwise with the next one.
+- A shelf across the whole page, like "Shorts", counts as a row.
+- The page is scrolled without the alignment when the row does not fit on the screen, or when the next row is not loaded yet; the scroll never goes beyond the end of the page.
+- A press during the scroll continues from the row the scroll goes to, so quick presses skip no rows on the way.
+- Space keeps its usual action in text fields, on buttons (also the topic that has just been clicked), in menus, dialogs and players,
+  and while the focus is in a part of the page that can be scrolled itself, like a long side menu. Space with Ctrl, Alt, Shift or Meta is left alone too: Shift+Space scrolls up as usual.
+
+## 12. Stored data
 
 | Storage                | Key                                                     | Value                             | Written by           |
 |------------------------|---------------------------------------------------------|-----------------------------------|----------------------|
@@ -362,7 +379,7 @@ A button whose icon YouTube has changed is not hidden until the extension is upd
 | `chrome.storage.local` | `transcriptFontSizeYtExt`                                | CSS font size string              | options page         |
 | `chrome.storage.local` | `isShorts...` (10.5)                                     | booleans                          | options page         |
 
-## 12. Known limitations
+## 13. Known limitations
 
 - All features depend on YouTube's internal DOM (element names, ids, attributes); a YouTube frontend change can break any of them.
 - Exports contain only what YouTube has rendered: the transcript has to be loaded first, in the language selected in the YouTube panel.

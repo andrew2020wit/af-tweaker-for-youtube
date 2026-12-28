@@ -10,8 +10,8 @@ describe('manifest', () => {
         expect(manifest.content_scripts.map(contentScript => contentScript.matches)).toEqual([['*://www.youtube.com/*']]);
     });
 
-    it('runs separate content scripts for regular videos and for Shorts', () => {
-        expect(manifest.content_scripts.map(contentScript => contentScript.js)).toEqual([['main.js', 'shorts.js']]);
+    it('runs separate content scripts for regular videos, for Shorts and for the home page', () => {
+        expect(manifest.content_scripts.map(contentScript => contentScript.js)).toEqual([['main.js', 'shorts.js', 'home.js']]);
     });
 
     it('keeps the Firefox id from before the rename, so that installed copies get updates', () => {
