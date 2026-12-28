@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { activeButtonClass, buttonIds, clickButton, speedCheckMilliseconds, speedStorageKey, startExtension } from './helpers/extension.js';
+import {
+    activeButtonClass,
+    buttonIds,
+    clickButton,
+    legacySpeedStorageKey,
+    speedCheckMilliseconds,
+    speedStorageKey,
+    startExtension,
+} from './helpers/extension.js';
 import { createElement, renderWatchPage } from './helpers/youtube-page.js';
 
 const firstChannel = { name: 'Same name', path: '/@first' };
@@ -170,6 +178,46 @@ describe('playback speed', () => {
         clickButton(buttonIds.doubleSpeed);
 
         expect(readSavedSpeeds()).toEqual([{ channelPath: '/@first', speed: 2 }, { channelName: 'Other channel', speed: 2 }]);
+    });
+
+    it('moves the speeds saved before the extension was renamed to the new key', () => {
+        const legacyItems = [{ channelPath: '/@first', speed: 2 }, { channelPath: '/@second', speed: 1.5 }];
+        localStorage.setItem(legacySpeedStorageKey, JSON.stringify(legacyItems));
+        const page = renderWatchPage({ channel: firstChannel });
+        startExtension();
+
+        vi.advanceTimersByTime(speedCheckMilliseconds);
+
+        expect(page.video.playbackRate).toBe(2);
+        expect(readSavedSpeeds()).toEqual(legacyItems);
+        expect(localStorage.getItem(legacySpeedStorageKey)).toBeNull();
+    });
+
+    it('does not replace speeds saved under the new key with the ones saved before the rename', () => {
+        const items = [{ channelPath: '/@first', speed: 1.5 }];
+        saveSpeeds(items);
+        localStorage.setItem(legacySpeedStorageKey, JSON.stringify([{ channelPath: '/@first', speed: 2 }]));
+        const page = renderWatchPage({ channel: firstChannel });
+        startExtension();
+
+        vi.advanceTimersByTime(speedCheckMilliseconds);
+
+        expect(page.video.playbackRate).toBe(1.5);
+        expect(readSavedSpeeds()).toEqual(items);
+        expect(localStorage.getItem(legacySpeedStorageKey)).toBeNull();
+    });
+
+    it('keeps the speeds saved before the rename when they cannot be moved', () => {
+        const legacyData = JSON.stringify([{ channelPath: '/@first', speed: 2 }]);
+        localStorage.setItem(legacySpeedStorageKey, legacyData);
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+            throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+        });
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        renderWatchPage({ channel: firstChannel });
+        startExtension();
+
+        expect(localStorage.getItem(legacySpeedStorageKey)).toBe(legacyData);
     });
 
     it('keeps the 50 most recent channels', () => {

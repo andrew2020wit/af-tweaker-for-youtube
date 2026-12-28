@@ -1,4 +1,6 @@
-# Save YouTube Transcript as a formated text file
+# AF Tweaker for YouTube™
+
+Formerly "Save YouTube Transcript as a formated text file".
 
 https://youtu.be/3clVUVhE4jA
 
@@ -6,11 +8,11 @@ This is a YouTube extension that was originally created for exporting subtitles 
 but over time its functionality has changed somewhat.
 Now it's an extension with several features that I sometimes use.
 
-## Chrome extension: Save YouTube Transcript as a formated text file
+## Chrome extension
 
 [chromewebstore](https://chromewebstore.google.com/detail/save-youtube-transcript-a/cmahblfkoacaigpfdefeoapecbccogoo)
 
-## Firefox extension: Save YouTube Transcript as a formated text file
+## Firefox extension
 
 [addons.mozilla.org](https://addons.mozilla.org/ru/firefox/addon/youtube-transcript-to-text/)
 
@@ -18,7 +20,7 @@ Now it's an extension with several features that I sometimes use.
 
 - Add the load transcription button (you have to load transcript before work with it)
 - Open the transcript into a new tab to read it more conveniently
-- Save YouTube Transcript as a formated text file (md file, you can use any text editor, or Visual Studio Code)
+- Save the transcript as a formatted text file (md file, you can use any text editor, or Visual Studio Code)
 - Add a button to double YouTube speed
 - Add a button to copy the cleared url to clipboard (only the video id is kept: the time, playlist and all other parameters are removed)
 
@@ -50,3 +52,5 @@ npm test
 ```
 
 ## Licence: MIT
+
+YouTube is a trademark of Google LLC. This extension is not affiliated with or endorsed by Google.

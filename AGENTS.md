@@ -4,17 +4,17 @@ This file provides guidance to AI coding agents when working with code in this r
 
 ## What this is
 
-A browser extension (Chrome + Firefox, Manifest V3) called "Save YouTube Transcript as a formated text".
+A browser extension (Chrome + Firefox, Manifest V3) called "AF Tweaker for YouTube" (up to 8.3.0: "Save YouTube Transcript as a formated text").
 It injects UI into YouTube's watch page to load/export the transcript and adds a few playback-speed conveniences.
 Published on the Chrome Web Store and addons.mozilla.org.
 
 [SPEC.md](SPEC.md) describes the extension's functionality and behavior; keep it in sync when changing behavior.
 
-All extension source lives in [youtube-transcript-to-text-extension/](youtube-transcript-to-text-extension/):
-- [manifest.json](youtube-transcript-to-text-extension/manifest.json) — MV3 manifest; single content script (`main.js`) matched against `*://www.youtube.com/*` (not YouTube Music, Studio or the mobile site), plus an options page.
-- [main.js](youtube-transcript-to-text-extension/main.js) — the entire content script (single IIFE `runYoutubeTranscriptToTextExtension`, no modules/bundler).
-- [options.html](youtube-transcript-to-text-extension/options.html) / [options.js](youtube-transcript-to-text-extension/options.js) — settings page (currently just transcript font size), persisted via `chrome.storage.local`.
-- [changelog.txt](youtube-transcript-to-text-extension/changelog.txt) — dated, hand-written changelog; update this when shipping a version bump.
+All extension source lives in [af-tweaker-for-youtube-extension/](af-tweaker-for-youtube-extension/):
+- [manifest.json](af-tweaker-for-youtube-extension/manifest.json) — MV3 manifest; single content script (`main.js`) matched against `*://www.youtube.com/*` (not YouTube Music, Studio or the mobile site), plus an options page.
+- [main.js](af-tweaker-for-youtube-extension/main.js) — the entire content script (single IIFE `runAfTweakerForYoutube`, no modules/bundler).
+- [options.html](af-tweaker-for-youtube-extension/options.html) / [options.js](af-tweaker-for-youtube-extension/options.js) — settings page (currently just transcript font size), persisted via `chrome.storage.local`.
+- [changelog.txt](af-tweaker-for-youtube-extension/changelog.txt) — dated, hand-written changelog; update this when shipping a version bump.
 
 The extension has no build system, bundler or dependencies — plain JS/HTML/CSS loaded directly by the browser.
 The root [package.json](package.json) holds only development tooling (the test suite); nothing of it ships with the extension.
@@ -23,8 +23,8 @@ The root [package.json](package.json) holds only development tooling (the test s
 
 Run the automated tests after every change (see [Tests](#tests)), then load unpacked and reload manually in the browser:
 
-1. Chrome: `chrome://extensions` → enable Developer mode → "Load unpacked" → select `youtube-transcript-to-text-extension/`.
-2. Firefox: `about:debugging#/runtime/this-firefox` → "Load Temporary Add-on" → select `youtube-transcript-to-text-extension/manifest.json`.
+1. Chrome: `chrome://extensions` → enable Developer mode → "Load unpacked" → select `af-tweaker-for-youtube-extension/`.
+2. Firefox: `about:debugging#/runtime/this-firefox` → "Load Temporary Add-on" → select `af-tweaker-for-youtube-extension/manifest.json`.
 3. After editing `main.js`/`options.js`, click the reload icon for the extension in the browser's extensions page, then reload the YouTube tab to re-inject the content script.
 4. Verify manually on a real `youtube.com/watch?v=...` page: the tests run against simplified fixtures, not against live YouTube.
 
@@ -42,8 +42,11 @@ How they work:
 - jsdom quirks: [tests/setup.js](tests/setup.js) polyfills `innerText` with `textContent`; jsdom's selector engine fails `#id <descendant>` selectors when the id repeats (YouTube repeats ids in list items), so `main.js` uses `[id=...]` there.
 - Keep [SPEC.md](SPEC.md) and the tests in sync: a behavior change should come with a test.
 
-When bumping the version, update `version` in [manifest.json](youtube-transcript-to-text-extension/manifest.json) and add a dated entry
-at the top of [changelog.txt](youtube-transcript-to-text-extension/changelog.txt), in the format of the existing entries: a `YYYY-MM-DD v X.Y.Z` line
+Do not change the gecko id in the manifest (`youtube-transcript-to-text@andrew2020wit`, from the extension's former name):
+Firefox would treat the extension as a different add-on, and installed copies would stop getting updates.
+
+When bumping the version, update `version` in [manifest.json](af-tweaker-for-youtube-extension/manifest.json) and add a dated entry
+at the top of [changelog.txt](af-tweaker-for-youtube-extension/changelog.txt), in the format of the existing entries: a `YYYY-MM-DD v X.Y.Z` line
 followed by lines indented with 4 spaces, one change per line, without bullet characters.
 
 ## Architecture notes (main.js)
@@ -56,7 +59,7 @@ Everything runs inside one closure injected at `document_end`. Key pieces, since
 - **Transcript and chapters of the previous video**: YouTube also keeps the previous video's segments and chapters rendered for a few seconds. `updateRenderedVideos()` remembers in `renderedVideos` the shown video at the moment the rendered segments or chapters change (compared by the first and the last element's text: YouTube sometimes renders the transcript panel twice). It runs in the `watchRenderedVideos()` 500ms loop, on export, in the chapters tab switch, and on YouTube's `yt-page-data-updated` event, which comes right before the page switches to the new video. Export refuses segments that appeared under another video; chapters that appeared under another video are dropped (`getCurrentVideoChapters()`).
 - **Transcript pipeline**: `getTranscript()` → parse raw segments (no segments → alert and `null`, export stops; segments of the previous video → alert and `null`) → `getCurrentVideoChapters()` reads chapter markers separately → `joinData()` splits the segments by chapter start times and runs `zipTranscript()` (~15s chunks) on each part, so a chunk never spans two chapters, producing one ordered array (`{isChapter, time, timeSecond, text}`), which both `makeFormatedText()` (Markdown export) and `makeHtml()` (new-tab view, via `openHtmlWithBlob`) consume.
 - **Two load buttons**: `clickToLoadTranscript()` only clicks YouTube's "Show transcript" button; `clickToLoadTranscriptAndOpenChapters()` then runs `switchToChaptersTab()`, a self-rescheduling 200ms check (30s timeout). For videos with chapters YouTube shows an "In this video" panel with localized "Chapters"/"Transcript" tabs (`#subheader button[role=tab]`, chapters first); videos without chapters get a tab-less transcript panel. Clicking the chapters tab before transcript segments render cancels the transcript loading, so the check waits for segments of the current video in the expanded panel (the previous video's leftover segments do not count), clicks the tab, and stops once the `engagement-panel-macro-markers-description-chapters` panel is expanded. The transcript segments stay in the hidden `engagement-panel-searchable-transcript` panel, so export still works from the chapters tab.
-- **Speed control persists per channel in `localStorage`** (key `youtube-transcript-to-text-extension-channel-speed-data`, `{channelPath, speed}[]` with the most recent channel first, capped at 50 entries; the channel path, `/@handle` or `/channel/<id>`, is the `pathname` of `ytd-watch-metadata ytd-channel-name a`, read only while `isCurrentVideoShown()`; legacy `{channelName, speed}` entries from versions up to 8.0.0 are still matched by the displayed name and replaced on the next save), separate from the font-size setting which lives in `chrome.storage.local` and is settable via the options page. A speed chosen with a button waits in `chosenSpeed` until the channel of the video it was chosen on is known (`saveChosenSpeed()`). `autoResetSpeed()` runs on a 200ms self-rescheduling loop to fight YouTube resetting `video.playbackRate` on navigation/ad events, and restores the saved speed (1 by default) whenever the channel path changes; an error in one run is logged and does not stop the loop. It only affects the main player's video (`#movie_player` only: not the Shorts player or previews; documented limitation for picture-in-picture), and not on a live stream (`.ytp-time-display.ytp-live`), where the buttons set the speed once and YouTube's own control keeps working. Stored speeds other than 1, 1.5 and 2 are ignored, since the player throws on some values.
+- **Speed control persists per channel in `localStorage`** (key `af-tweaker-for-youtube-channel-speed-data`, `{channelPath, speed}[]` with the most recent channel first, capped at 50 entries; the channel path, `/@handle` or `/channel/<id>`, is the `pathname` of `ytd-watch-metadata ytd-channel-name a`, read only while `isCurrentVideoShown()`; legacy `{channelName, speed}` entries from versions up to 8.0.0 are still matched by the displayed name and replaced on the next save; `migrateSpeedLSData()` moves the data from the key used up to 8.3.0, before the rename), separate from the font-size setting which lives in `chrome.storage.local` and is settable via the options page. A speed chosen with a button waits in `chosenSpeed` until the channel of the video it was chosen on is known (`saveChosenSpeed()`). `autoResetSpeed()` runs on a 200ms self-rescheduling loop to fight YouTube resetting `video.playbackRate` on navigation/ad events, and restores the saved speed (1 by default) whenever the channel path changes; an error in one run is logged and does not stop the loop. It only affects the main player's video (`#movie_player` only: not the Shorts player or previews; documented limitation for picture-in-picture), and not on a live stream (`.ytp-time-display.ytp-live`), where the buttons set the speed once and YouTube's own control keeps working. Stored speeds other than 1, 1.5 and 2 are ignored, since the player throws on some values.
 - **Links and title in the export**: `getVideoUrl()` keeps only the video id (`v`, or the path for `/live/<id>`) and is shared with the copy URL button; `getVideoTimeUrl()` adds `t=<seconds>s` and is used for the chunk and chapter links. `getVideoTitle()` reads `ytd-watch-metadata #title h1`, because `document.title` carries the unread notification count; right after navigation it is the previous video's title, which the shown-video check covers.
 - **New tab view**: `openHtmlWithBlob()` does not revoke the Blob URL after the page loads, so the opened tab can be reloaded; the URL lives until the YouTube tab is closed or reloaded.
 - **All DOM queries are YouTube-selector-dependent** (`ytd-*` custom elements, YouTube's internal class/attribute names). Any breakage after a YouTube frontend change should be diagnosed by re-inspecting the live DOM for the relevant selector, not by assuming the extension's logic is wrong.

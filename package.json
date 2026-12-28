@@ -1,7 +1,7 @@
 {
-  "name": "youtube-transcript-to-text",
+  "name": "af-tweaker-for-youtube",
   "private": true,
-  "description": "Development tooling for the extension; the extension itself is youtube-transcript-to-text-extension/ and has no dependencies.",
+  "description": "Development tooling for the extension; the extension itself is af-tweaker-for-youtube-extension/ and has no dependencies.",
   "type": "module",
   "scripts": {
     "test": "vitest run",

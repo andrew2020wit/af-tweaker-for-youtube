@@ -1,6 +1,6 @@
-runYoutubeTranscriptToTextExtension()
+runAfTweakerForYoutube()
 
-function runYoutubeTranscriptToTextExtension() {
+function runAfTweakerForYoutube() {
     let youtubePlayerSpeed = 1;
     let lastChannelPath = null;
     // a speed chosen with a button and not saved yet, see saveChosenSpeed
@@ -13,7 +13,7 @@ function runYoutubeTranscriptToTextExtension() {
         chapters: {mark: '', videoId: null},
     };
 
-    const idPrefix = 'youtube-transcript-to-text-extension-';
+    const idPrefix = 'af-tweaker-for-youtube-';
 
     const downloadHtmlElementId = idPrefix + 'download';
     const newTabHtmlElementId = idPrefix + 'new-tab';
@@ -25,8 +25,10 @@ function runYoutubeTranscriptToTextExtension() {
     const copyUrlButtonId = idPrefix + 'copy-url';
     const defaultTranscriptFontSize = '20px';
 
-    const buttonsElementId = 'youtube-transcript-to-text-chrome-extension-buttons';
+    const buttonsElementId = 'af-tweaker-for-youtube-buttons';
     const channelSpeedLSKey = idPrefix + 'channel-speed-data';
+    // the key of versions up to 8.3.0, before the extension was renamed, see migrateSpeedLSData
+    const legacyChannelSpeedLSKey = 'youtube-transcript-to-text-extension-channel-speed-data';
     const activeButtonClass = idPrefix + 'active-button';
     const speeds = [1, 1.5, 2];
     const chaptersTabSwitchTimeoutMilliseconds = 30000;
@@ -142,7 +144,7 @@ function runYoutubeTranscriptToTextExtension() {
             console.log(cleanedUrl);
         }, (error) => {
             // for example, when the page loses focus before the copy
-            console.error('TranscriptToText Extension: copyUrl:', error);
+            console.error('AF Tweaker for YouTube: copyUrl:', error);
             alert('The link was not copied to the clipboard.');
         });
     }
@@ -212,7 +214,7 @@ function runYoutubeTranscriptToTextExtension() {
         const button = document.querySelector('#button-container.ytd-video-description-transcript-section-renderer button');
 
         if (!button) {
-            console.error('TranscriptToText Extension: clickToLoadTranscript: button not found.');
+            console.error('AF Tweaker for YouTube: clickToLoadTranscript: button not found.');
 
             return false;
         }
@@ -246,7 +248,7 @@ function runYoutubeTranscriptToTextExtension() {
         }
 
         if (Date.now() - startTime > chaptersTabSwitchTimeoutMilliseconds) {
-            console.error('TranscriptToText Extension: switchToChaptersTab: timeout.');
+            console.error('AF Tweaker for YouTube: switchToChaptersTab: timeout.');
 
             return;
         }
@@ -646,7 +648,7 @@ function runYoutubeTranscriptToTextExtension() {
 
         </style>
 
-        </head><body class="youtube-transcript-to-text-extension">`;
+        </head><body class="af-tweaker-for-youtube">`;
 
         html += `<h1> <a href="${videoUrl}" target="_blank"> ${title} </a> </h1>`;
 
@@ -871,6 +873,32 @@ function runYoutubeTranscriptToTextExtension() {
     }
 
     /**
+     * Moves the speeds saved under the key of versions up to 8.3.0 to the current key.
+     * Speeds already saved under the current key are newer, so they are kept, and the old ones are only removed.
+     *
+     * @returns {void}
+     */
+    function migrateSpeedLSData() {
+        try {
+            const legacyData = localStorage.getItem(legacyChannelSpeedLSKey);
+
+            if (legacyData === null) {
+                return;
+            }
+
+            if (localStorage.getItem(channelSpeedLSKey) === null) {
+                localStorage.setItem(channelSpeedLSKey, legacyData);
+            }
+
+            // only after a successful save, so that a failed migration is repeated on the next start
+            localStorage.removeItem(legacyChannelSpeedLSKey);
+        } catch (error) {
+            // no access to localStorage or no space left
+            console.error('AF Tweaker for YouTube: migrateSpeedLSData:', error);
+        }
+    }
+
+    /**
      * Entries with channelName instead of channelPath were saved by earlier versions.
      *
      * @returns {{channelPath?: string, channelName?: string, speed: number}[]}
@@ -932,7 +960,7 @@ function runYoutubeTranscriptToTextExtension() {
             localStorage.setItem(channelSpeedLSKey, JSON.stringify(newSpeedData));
         } catch (error) {
             // no access to localStorage or no space left: the speed still applies, it is only not remembered
-            console.error('TranscriptToText Extension: saveSpeedForCurrentChannel:', error);
+            console.error('AF Tweaker for YouTube: saveSpeedForCurrentChannel:', error);
         }
     }
 
@@ -970,7 +998,7 @@ function runYoutubeTranscriptToTextExtension() {
         try {
             setSpeedForVideoElement(value);
         } catch (error) {
-            console.error('TranscriptToText Extension: setSpeed:', error);
+            console.error('AF Tweaker for YouTube: setSpeed:', error);
         }
     }
 
@@ -1009,7 +1037,7 @@ function runYoutubeTranscriptToTextExtension() {
                 setSpeedForVideoElement(youtubePlayerSpeed);
             }
         } catch (error) {
-            console.error('TranscriptToText Extension: autoResetSpeed:', error);
+            console.error('AF Tweaker for YouTube: autoResetSpeed:', error);
         }
 
         setTimeout(() => {
@@ -1059,6 +1087,7 @@ function runYoutubeTranscriptToTextExtension() {
     }
 
     addStyles();
+    migrateSpeedLSData();
     lastChannelPath = getCurrentChannelPath();
     restoreSpeedForCurrentChannel();
     autoResetSpeed();

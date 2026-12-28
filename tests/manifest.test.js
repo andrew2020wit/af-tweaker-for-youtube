@@ -10,6 +10,10 @@ describe('manifest', () => {
         expect(manifest.content_scripts.map(contentScript => contentScript.matches)).toEqual([['*://www.youtube.com/*']]);
     });
 
+    it('keeps the Firefox id from before the rename, so that installed copies get updates', () => {
+        expect(manifest.browser_specific_settings.gecko.id).toBe('youtube-transcript-to-text@andrew2020wit');
+    });
+
     it('tells Firefox that the extension collects no data', () => {
         expect(manifest.browser_specific_settings.gecko.data_collection_permissions).toEqual({ required: ['none'] });
     });

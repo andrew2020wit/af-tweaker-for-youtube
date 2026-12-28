@@ -4,15 +4,17 @@ import { fileURLToPath } from 'node:url';
 import { vi } from 'vitest';
 
 // the global URL is jsdom's here, which node:fs does not accept, so resolve a plain path
-export const extensionDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../youtube-transcript-to-text-extension');
+export const extensionDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../af-tweaker-for-youtube-extension');
 
 const mainScriptSource = readFileSync(path.join(extensionDirectory, 'main.js'), 'utf8');
 
-const idPrefix = 'youtube-transcript-to-text-extension-';
+const idPrefix = 'af-tweaker-for-youtube-';
 
-export const buttonRowId = 'youtube-transcript-to-text-chrome-extension-buttons';
+export const buttonRowId = 'af-tweaker-for-youtube-buttons';
 export const activeButtonClass = idPrefix + 'active-button';
 export const speedStorageKey = idPrefix + 'channel-speed-data';
+// the key of versions up to 8.3.0, before the extension was renamed
+export const legacySpeedStorageKey = 'youtube-transcript-to-text-extension-channel-speed-data';
 export const buttonPollMilliseconds = 1000;
 export const speedCheckMilliseconds = 200;
 export const transcriptVideoCheckMilliseconds = 500;

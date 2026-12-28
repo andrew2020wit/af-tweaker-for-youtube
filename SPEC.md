@@ -1,7 +1,7 @@
-# Specification: Save YouTube Transcript as a formated text
+# Specification: AF Tweaker for YouTube
 
-This document describes what the extension does and how it behaves, as implemented in version 8.3.0.
-The source of truth is [main.js](youtube-transcript-to-text-extension/main.js); update this file when behavior changes.
+This document describes what the extension does and how it behaves, as implemented in version 9.0.0.
+The source of truth is [main.js](af-tweaker-for-youtube-extension/main.js); update this file when behavior changes.
 
 ## 1. Purpose
 
@@ -15,6 +15,7 @@ The extension adds a row of buttons to the YouTube watch page to:
 ## 2. Platform and packaging
 
 - Browser extension, Manifest V3, published for Chrome (Chrome Web Store) and Firefox (addons.mozilla.org, gecko id `youtube-transcript-to-text@andrew2020wit`).
+  The gecko id keeps the name the extension had up to 8.3.0: with another id, Firefox would treat it as a different add-on and stop updating installed copies.
 - Permissions: `clipboardWrite`, `storage`.
 - One content script, `main.js`, injected at `document_end` into every page matching `*://www.youtube.com/*`.
   Other YouTube sites (YouTube Music, YouTube Studio, the mobile site `m.youtube.com`) have no watch page the extension works with, so it does not run there.
@@ -26,7 +27,7 @@ The extension adds a row of buttons to the YouTube watch page to:
 
 ### 3.1 Placement
 
-- Every 1 second the content script checks whether the button row (`#youtube-transcript-to-text-chrome-extension-buttons`) exists.
+- Every 1 second the content script checks whether the button row (`#af-tweaker-for-youtube-buttons`) exists.
   If it does not and the video title element `ytd-watch-metadata #title` exists, the row is inserted right before the title.
 - Because of the polling, the row reappears after YouTube's single-page navigation re-renders the watch page.
 - On pages without `ytd-watch-metadata #title` (home, search, Shorts, etc.) no row is shown.
@@ -246,12 +247,15 @@ and the alert "The link was not copied to the clipboard." is shown.
   `/@handle` or `/channel/<id>`. Unlike the displayed name, the path is unique.
 - The channel is known only while the page shows the current video (5.1.1): right after navigation the header still shows the previous video's channel.
 - When the speed is set and the channel is known, `{channelPath, speed}` is saved as the first entry of a list in `localStorage`
-  (key `youtube-transcript-to-text-extension-channel-speed-data`); older entries for the same channel are removed; the list keeps up to 50 channels.
+  (key `af-tweaker-for-youtube-channel-speed-data`); older entries for the same channel are removed; the list keeps up to 50 channels.
 - A speed set while the channel is not known yet is saved once the page shows the channel of the video it was set on;
   if another video is opened before that, it is not saved.
 - On script start and whenever the channel changes (checked every 200 ms), the saved speed of the new channel is restored, or 1x if there is none.
 - Versions up to 8.0.0 saved `{channelName, speed}`. Such an entry is used when the channel has no entry by path and its displayed name matches;
   the next speed change on that channel replaces it with an entry by path.
+- Versions up to 8.3.0, before the extension was renamed, used the key `youtube-transcript-to-text-extension-channel-speed-data`.
+  On script start its data is moved to the current key; if the current key already has data, the old data is only removed.
+  If the data cannot be moved, an error is logged to the console, the old data stays, and the move is repeated on the next start.
 - While the channel is unknown (for example, on a page without the video header, or right after navigation), the current speed is kept.
 - Invalid or unreadable stored data, or no access to `localStorage`, is treated as an empty list; entries with a speed other than 1, 1.5 or 2 are ignored.
 - If the speed cannot be saved (no access to `localStorage` or no space left), it still applies, and an error is logged to the console.
@@ -273,7 +277,7 @@ and the alert "The link was not copied to the clipboard." is shown.
 
 | Storage                | Key                                                     | Value                             | Written by           |
 |------------------------|---------------------------------------------------------|-----------------------------------|----------------------|
-| `localStorage` (www.youtube.com) | `youtube-transcript-to-text-extension-channel-speed-data` | JSON array of `{channelPath, speed}` (entries saved up to 8.0.0: `{channelName, speed}`), newest first, up to 50 | speed buttons |
+| `localStorage` (www.youtube.com) | `af-tweaker-for-youtube-channel-speed-data` | JSON array of `{channelPath, speed}` (entries saved up to 8.0.0: `{channelName, speed}`), newest first, up to 50 | speed buttons |
 | `chrome.storage.local` | `transcriptFontSizeYtExt`                                | CSS font size string              | options page         |
 
 ## 11. Known limitations

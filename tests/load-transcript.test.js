@@ -24,7 +24,7 @@ describe('load transcript button', () => {
 
         clickButton(buttonIds.loadTranscript);
 
-        expect(error).toHaveBeenCalledWith('TranscriptToText Extension: clickToLoadTranscript: button not found.');
+        expect(error).toHaveBeenCalledWith('AF Tweaker for YouTube: clickToLoadTranscript: button not found.');
     });
 });
 
@@ -152,7 +152,7 @@ describe('load transcript and open chapters button', () => {
 
         vi.advanceTimersByTime(2000);
 
-        expect(error).toHaveBeenCalledWith('TranscriptToText Extension: switchToChaptersTab: timeout.');
+        expect(error).toHaveBeenCalledWith('AF Tweaker for YouTube: switchToChaptersTab: timeout.');
         expect(page.events).toEqual(['show-transcript']);
     });
 });
