@@ -16,7 +16,7 @@ https://youtu.be/3clVUVhE4jA
 
 ## Расширение для Firefox
 
-[addons.mozilla.org](https://addons.mozilla.org/firefox/addon/youtube-transcript-to-text/)
+[addons.mozilla.org](https://addons.mozilla.org/firefox/addon/af-tweaker-for-youtube/)
 
 ## Возможности
 

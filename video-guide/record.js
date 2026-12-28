@@ -9,10 +9,9 @@ import { Recorder } from './recorder.js';
 
 const outputPath = path.join(import.meta.dirname, 'output/scenes');
 const parallelScenesCount = 3;
-const attemptsCount = 10;
+const attemptsCount = 3;
 
-// videos of NASA and of the Blender Foundation; the main one has a transcript and chapters by the author:
-// the extension does not export the chapters that YouTube generates itself
+// videos of NASA and of the Blender Foundation; both have chapters and a transcript
 const mainVideoUrl = 'https://www.youtube.com/watch?v=Zezt6EsG9WE';
 const otherChannelVideoUrl = 'https://www.youtube.com/watch?v=RTRF_VseX1k';
 const shortsChannelUrl = 'https://www.youtube.com/@NASA/shorts';
@@ -20,7 +19,7 @@ const shortsChannelUrl = 'https://www.youtube.com/@NASA/shorts';
 const button = (name) => `#af-tweaker-for-youtube-${name}`;
 const shortsButton = (name) => `#af-tweaker-for-youtube-shorts-${name}`;
 const transcriptSelector = 'transcript-segment-view-model, ytd-transcript-segment-renderer';
-const chaptersTabSelector = 'ytd-engagement-panel-section-list-renderer[visibility$=EXPANDED] #subheader button[role=tab][aria-selected=true]:first-child';
+const chaptersPanelSelector = 'ytd-engagement-panel-section-list-renderer[target-id$=-chapters][visibility$=EXPANDED]';
 const rowZoom = { selector: button('buttons'), scale: 2 };
 
 const openVideo = async (recorder, url) => {
@@ -63,11 +62,6 @@ const scenes = {
     },
 
     async transcript(recorder) {
-        // YouTube shows the panel with the chapters tab only to some visitors: the scene fails at once and is repeated with a new profile
-        await openVideo(recorder, mainVideoUrl);
-        await recorder.page.evaluate((selector) => document.querySelector(selector).click(), button('reload-with-chapters'));
-        await recorder.page.waitForSelector(chaptersTabSelector, 5000);
-
         await openVideo(recorder, mainVideoUrl);
         await recorder.start();
         await recorder.step('load', rowZoom);
@@ -87,7 +81,7 @@ const scenes = {
         await recorder.step('chapters', rowZoom);
         await wait(1500);
         await recorder.click(button('reload-with-chapters'));
-        await recorder.page.waitForSelector(chaptersTabSelector);
+        await recorder.page.waitForSelector(chaptersPanelSelector);
         await wait(500);
         await recorder.step('chaptersLoaded');
         await wait(4000);

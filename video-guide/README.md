@@ -20,4 +20,4 @@ a video description with chapters.
 - [recorder.js](recorder.js), [browser.js](browser.js): recording, the drawn cursor and the control of Chrome.
 
 The videos shown are by NASA and the Blender Foundation. Recommended videos are blurred.
-The main video must have chapters by its author: the extension does not export the chapters that YouTube generates.
+The main video must have a transcript and chapters.

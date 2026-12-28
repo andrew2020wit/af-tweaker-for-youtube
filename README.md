@@ -16,7 +16,7 @@ Now it's an extension with several features that I sometimes use.
 
 ## Firefox extension
 
-[addons.mozilla.org](https://addons.mozilla.org/firefox/addon/youtube-transcript-to-text/)
+[addons.mozilla.org](https://addons.mozilla.org/firefox/addon/af-tweaker-for-youtube/)
 
 ## Functionality
 

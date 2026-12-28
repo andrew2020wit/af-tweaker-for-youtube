@@ -22,7 +22,7 @@ export const texts = {
                 heading: 'Transcript',
                 load: 'The first button loads the transcript. Do this before exporting it.',
                 loaded: 'The transcript opens next to the video, in a larger font.',
-                chapters: 'The second button also opens the list of chapters, if YouTube shows it for the video.',
+                chapters: 'The second button loads the transcript and opens the list of chapters.',
                 chaptersLoaded: 'Now jump between the chapters. The loaded transcript can still be exported.',
             },
             newTab: {
@@ -95,7 +95,7 @@ export const texts = {
                 heading: 'Расшифровка',
                 load: 'Первая кнопка загружает расшифровку. Сделайте это перед экспортом.',
                 loaded: 'Расшифровка открывается рядом с видео, более крупным шрифтом.',
-                chapters: 'Вторая кнопка ещё и открывает список глав, если YouTube показывает его для этого видео.',
+                chapters: 'Вторая кнопка загружает расшифровку и открывает список глав.',
                 chaptersLoaded: 'Теперь можно переходить по главам. Загруженную расшифровку по-прежнему можно экспортировать.',
             },
             newTab: {

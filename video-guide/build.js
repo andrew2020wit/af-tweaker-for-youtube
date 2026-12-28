@@ -22,7 +22,7 @@ const colorFilter = 'scale=out_range=tv:out_color_matrix=bt709,format=yuv420p';
 const footage = { x: 160, y: 24, width: 1600, height: 900 };
 
 const chromeStoreUrl = 'https://chromewebstore.google.com/detail/save-youtube-transcript-a/cmahblfkoacaigpfdefeoapecbccogoo';
-const firefoxUrl = 'https://addons.mozilla.org/firefox/addon/youtube-transcript-to-text/';
+const firefoxUrl = 'https://addons.mozilla.org/firefox/addon/af-tweaker-for-youtube/';
 
 const escapeHtml = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
 
@@ -105,7 +105,7 @@ const cards = {
         <h1>${language.installTitle}</h1>
         <div class="subtitle">${language.installNote}</div>
         <div class="store"><b>Chrome Web Store</b>AF Tweaker for YouTube</div>
-        <div class="store"><b>Firefox Add-ons</b>addons.mozilla.org/firefox/addon/youtube-transcript-to-text</div>
+        <div class="store"><b>Firefox Add-ons</b>addons.mozilla.org/firefox/addon/af-tweaker-for-youtube</div>
     </div>
     <div class="trademark">${language.trademark}</div>`,
 };
