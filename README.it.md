@@ -4,7 +4,7 @@
 
 In precedenza «Save YouTube Transcript as a formated text file».
 
-https://youtu.be/3clVUVhE4jA
+https://youtu.be/RwXXs4qe3pQ
 
 Questa è un'estensione per YouTube nata per esportare i sottotitoli in un file di testo,
 ma con il tempo le sue funzionalità sono in parte cambiate.

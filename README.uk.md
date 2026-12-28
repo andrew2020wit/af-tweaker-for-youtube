@@ -4,7 +4,7 @@
 
 Колишня назва – «Save YouTube Transcript as a formated text file».
 
-https://youtu.be/3clVUVhE4jA
+https://youtu.be/RwXXs4qe3pQ
 
 Це розширення для YouTube, яке спочатку було створене для експорту субтитрів у текстовий файл,
 але з часом його функціональність дещо змінилася.
