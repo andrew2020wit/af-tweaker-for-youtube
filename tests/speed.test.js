@@ -155,6 +155,36 @@ describe('playback speed', () => {
         expect(readSavedSpeeds()).toEqual([{ channelPath: '/@first', speed: 2 }]);
     });
 
+    it('is remembered for a video of several channels, whose names have no links', () => {
+        const page = renderWatchPage({ collaborationName: 'First and Second' });
+        startExtension();
+
+        clickButton(buttonIds.doubleSpeed);
+
+        expect(readSavedSpeeds()).toEqual([{ channelPath: 'collaboration:First and Second', speed: 2 }]);
+
+        page.navigate({ videoId: 'another-video-id', channel: firstChannel });
+        vi.advanceTimersByTime(speedCheckMilliseconds);
+
+        expect(page.video.playbackRate).toBe(1);
+
+        page.navigate({ videoId: 'third-video-id', collaborationName: 'First and Second' });
+        vi.advanceTimersByTime(speedCheckMilliseconds);
+
+        expect(page.video.playbackRate).toBe(2);
+    });
+
+    it('is not taken from the previous channel for a video of several channels', () => {
+        saveSpeeds([{ channelPath: '/@first', speed: 2 }]);
+        const page = renderWatchPage({ channel: firstChannel });
+        startExtension();
+
+        page.navigate({ videoId: 'another-video-id', collaborationName: 'First and Second' });
+        vi.advanceTimersByTime(speedCheckMilliseconds);
+
+        expect(page.video.playbackRate).toBe(1);
+    });
+
     it('is not shared by channels with the same name', () => {
         const page = renderWatchPage({ channel: firstChannel });
         startExtension();

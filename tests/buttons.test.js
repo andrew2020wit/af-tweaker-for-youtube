@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buttonIds, buttonPollMilliseconds, buttonRowId, startExtension } from './helpers/extension.js';
+import { buttonIds, buttonPollMilliseconds, buttonRowId, clickButton, legacyButtonRowId, startExtension } from './helpers/extension.js';
 import { renderWatchPage } from './helpers/youtube-page.js';
 
 describe('button row', () => {
@@ -66,6 +66,23 @@ describe('button row', () => {
         vi.advanceTimersByTime(buttonPollMilliseconds * 5);
 
         expect(document.querySelectorAll(`#${buttonRowId}`)).toHaveLength(1);
+    });
+
+    it.each([buttonRowId, legacyButtonRowId])('replaces the row #%s left by the previous copy of the extension after an update', (oldRowId) => {
+        const page = renderWatchPage();
+        const oldRow = document.createElement('div');
+
+        // the buttons of the previous copy have no working click handlers
+        oldRow.id = oldRowId;
+        oldRow.innerHTML = `<div id="${buttonIds.doubleSpeed}"></div>`;
+        page.titleElement.before(oldRow);
+        startExtension();
+
+        expect(oldRow.isConnected).toBe(false);
+
+        clickButton(buttonIds.doubleSpeed);
+
+        expect(page.video.playbackRate).toBe(2);
     });
 
     it('is not inserted on pages without a video title', () => {

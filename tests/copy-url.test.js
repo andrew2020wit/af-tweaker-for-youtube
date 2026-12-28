@@ -50,6 +50,26 @@ describe('copy URL button', () => {
         expect(extension.writeText).toHaveBeenCalledWith('https://www.youtube.com/live/video-id');
     });
 
+    it('copies the link to the shown video on the page of the current stream of a channel', () => {
+        renderWatchPage({ videoId: 'stream-id' });
+        const extension = startExtension();
+        history.replaceState(null, '', '/@channel/live?si=share-id');
+
+        clickButton(buttonIds.copyUrl);
+
+        expect(extension.writeText).toHaveBeenCalledWith('https://www.youtube.com/watch?v=stream-id');
+    });
+
+    it('copies the link to the clip on a clip page', () => {
+        renderWatchPage({ videoId: 'source-video-id' });
+        const extension = startExtension();
+        history.replaceState(null, '', '/clip/clip-id?si=share-id');
+
+        clickButton(buttonIds.copyUrl);
+
+        expect(extension.writeText).toHaveBeenCalledWith('https://www.youtube.com/clip/clip-id');
+    });
+
     it('tells the user when the link is not copied', async () => {
         renderWatchPage();
         const extension = startExtension();

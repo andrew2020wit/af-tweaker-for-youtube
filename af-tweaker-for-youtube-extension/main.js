@@ -2,16 +2,18 @@ runAfTweakerForYoutube()
 
 function runAfTweakerForYoutube() {
     let youtubePlayerSpeed = 1;
-    let lastChannelPath = null;
+    let lastChannelKey = null;
     // a speed chosen with a button and not saved yet, see saveChosenSpeed
     let chosenSpeed = null;
     // incremented by every transcript load click to cancel a pending switch to the chapters tab
     let chaptersTabSwitchId = 0;
     // the video that the page showed when the rendered transcript segments and chapters appeared, see updateRenderedVideo
     const renderedVideos = {
-        transcript: {mark: '', videoId: null},
-        chapters: {mark: '', videoId: null},
+        transcript: createRenderedVideo(),
+        chapters: createRenderedVideo(),
     };
+    // the last transcript that YouTube rendered, see saveTranscript
+    let savedTranscript = {videoId: null, segments: []};
 
     const idPrefix = 'af-tweaker-for-youtube-';
 
@@ -26,9 +28,12 @@ function runAfTweakerForYoutube() {
     const defaultTranscriptFontSize = '20px';
 
     const buttonsElementId = 'af-tweaker-for-youtube-buttons';
+    // the id of versions up to 8.3.0, before the extension was renamed
+    const legacyButtonsElementId = 'youtube-transcript-to-text-chrome-extension-buttons';
     const channelSpeedLSKey = idPrefix + 'channel-speed-data';
     // the key of versions up to 8.3.0, before the extension was renamed, see migrateSpeedLSData
     const legacyChannelSpeedLSKey = 'youtube-transcript-to-text-extension-channel-speed-data';
+    const collaborationKeyPrefix = 'collaboration:';
     const activeButtonClass = idPrefix + 'active-button';
     const speeds = [1, 1.5, 2];
     const chaptersTabSwitchTimeoutMilliseconds = 30000;
@@ -83,7 +88,16 @@ function runAfTweakerForYoutube() {
           </div>
 `;
 
+    removeOldButtons();
     setInterval(addButtons, 1000);
+
+    /**
+     * When the extension is updated, Firefox runs the new content script in the tabs that are already open.
+     * The buttons of the previous copy stay on the page but no longer work, so they give way to new ones.
+     */
+    function removeOldButtons() {
+        document.querySelectorAll(`#${buttonsElementId}, #${legacyButtonsElementId}`).forEach(buttonsElement => buttonsElement.remove());
+    }
 
     function addButtons() {
         const oldButtonsElement = document.getElementById(buttonsElementId);
@@ -225,7 +239,12 @@ function runAfTweakerForYoutube() {
     }
 
     function clickToLoadTranscriptAndOpenChapters() {
-        if (!clickToLoadTranscript()) {
+        updateRenderedVideos();
+
+        if (isCurrentVideoTranscriptShown()) {
+            // no click on "Show transcript": YouTube would render the transcript again, over the chapters opened right after it
+            chaptersTabSwitchId++;
+        } else if (!clickToLoadTranscript()) {
             return;
         }
 
@@ -255,17 +274,17 @@ function runAfTweakerForYoutube() {
 
         updateRenderedVideos();
 
-        // the segments left from the previous video do not count: a click on the chapters tab would cancel the loading
-        const isTranscriptLoadedNow = isTranscriptLoaded || (isTranscriptShown() && isRenderedForCurrentVideo(renderedVideos.transcript));
+        const isTranscriptLoadedNow = isTranscriptLoaded || isCurrentVideoTranscriptShown();
 
         if (isTranscriptLoadedNow) {
-            if (isChaptersPanelShown()) {
+            const chaptersTab = getChaptersTab();
+
+            if (isChaptersTabShown(chaptersTab)) {
                 return;
             }
 
-            const chaptersTab = getChaptersTab();
-
             if (chaptersTab) {
+                // YouTube removes the transcript from the page here; updateRenderedVideos has saved it for the export
                 chaptersTab.click();
             } else if (!getCurrentVideoChapters().length) {
                 // the panel has no tabs when the video has no chapters
@@ -279,6 +298,16 @@ function runAfTweakerForYoutube() {
     }
 
     /**
+     * Call updateRenderedVideos first.
+     *
+     * @returns {boolean} true if the open panel shows the transcript of the current video; the segments left from
+     * the previous video do not count: a click on the chapters tab would cancel the loading of the current transcript
+     */
+    function isCurrentVideoTranscriptShown() {
+        return isTranscriptShown() && isRenderedForCurrentVideo(renderedVideos.transcript);
+    }
+
+    /**
      * @returns {boolean}
      */
     function isTranscriptShown() {
@@ -288,9 +317,16 @@ function runAfTweakerForYoutube() {
     }
 
     /**
+     * @param {HTMLElement|null} chaptersTab
      * @returns {boolean}
      */
-    function isChaptersPanelShown() {
+    function isChaptersTabShown(chaptersTab) {
+        // the target-id of the panel does not tell the tabs apart: after a return from the chapters to the transcript,
+        // the panel with the transcript keeps the target-id of the chapters panel
+        if (chaptersTab) {
+            return chaptersTab.getAttribute('aria-selected') === 'true';
+        }
+
         const panel = document.querySelector('ytd-engagement-panel-section-list-renderer[target-id=engagement-panel-macro-markers-description-chapters][visibility=ENGAGEMENT_PANEL_VISIBILITY_EXPANDED]');
 
         return !!panel;
@@ -346,7 +382,10 @@ function runAfTweakerForYoutube() {
     function getTranscript() {
         updateRenderedVideos();
 
-        const transcriptObjects = transcriptParser();
+        const renderedSegments = transcriptParser();
+        // the chapters tab removes the transcript from the page
+        const isSavedTranscriptUsed = !renderedSegments.length && savedTranscript.videoId === getCurrentVideoId();
+        const transcriptObjects = isSavedTranscriptUsed ? savedTranscript.segments : renderedSegments;
 
         if (!transcriptObjects.length) {
             alert('Transcript not found. Maybe you should load the transcript first.');
@@ -354,7 +393,7 @@ function runAfTweakerForYoutube() {
             return null;
         }
 
-        if (!isRenderedForCurrentVideo(renderedVideos.transcript)) {
+        if (isSavedTranscriptUsed ? !isCurrentVideoShown() : !isRenderedForCurrentVideo(renderedVideos.transcript)) {
             alert('The loaded transcript is of the previous video. Load the transcript of this video first.');
 
             return null;
@@ -364,30 +403,73 @@ function runAfTweakerForYoutube() {
     }
 
     /**
+     * @typedef {object} RenderedVideo
+     * @property {string} text the text of the rendered elements
+     * @property {string|null} videoId the video that the page showed when this text appeared
+     * @property {unknown[]} mark what is compared on every check instead of the whole text, see updateRenderedVideo
+     */
+
+    /**
+     * @returns {RenderedVideo}
+     */
+    function createRenderedVideo() {
+        return {text: '', videoId: null, mark: []};
+    }
+
+    /**
      * Remembers the video that the page shows when the rendered elements change:
      * after navigation to another video, YouTube keeps the previous video's transcript segments and chapters for a few seconds.
      *
-     * @param {{mark: string, videoId: string|null}} renderedVideo
+     * @param {RenderedVideo} renderedVideo
      * @param {ArrayLike<Element>} elements
+     * @returns {boolean} true if the text of the elements has changed
      */
     function updateRenderedVideo(renderedVideo, elements) {
-        // the first and the last elements tell one list from another; YouTube sometimes renders a transcript twice,
-        // so the count of elements is not used
-        const mark = elements.length ? elements[0].textContent + '\n' + elements[elements.length - 1].textContent : '';
+        const firstElement = elements[0];
+        const lastElement = elements[elements.length - 1];
+        const mark = [elements.length, firstElement, lastElement, firstElement?.textContent, lastElement?.textContent];
 
-        if (mark !== renderedVideo.mark) {
-            renderedVideo.mark = mark;
-            renderedVideo.videoId = getShownVideoId();
+        // a transcript can have thousands of segments, so their text is read only when the list looks different
+        if (mark.every((value, index) => value === renderedVideo.mark[index])) {
+            return false;
         }
+
+        renderedVideo.mark = mark;
+
+        // the same list can be rendered anew or twice, so the elements and their count do not tell one list from another
+        const text = [...new Set(Array.from(elements, element => element.textContent))].join('\n');
+
+        if (text === renderedVideo.text) {
+            return false;
+        }
+
+        renderedVideo.text = text;
+        renderedVideo.videoId = getShownVideoId();
+
+        return true;
     }
 
     function updateRenderedVideos() {
-        updateRenderedVideo(renderedVideos.transcript, getTranscriptSegments().elements);
+        if (updateRenderedVideo(renderedVideos.transcript, getTranscriptSegments().elements)) {
+            saveTranscript();
+        }
+
         updateRenderedVideo(renderedVideos.chapters, getChapterElements());
     }
 
     /**
-     * @param {{mark: string, videoId: string|null}} renderedVideo
+     * Keeps the rendered transcript for the export: YouTube removes the segments from the page when the chapters tab opens.
+     */
+    function saveTranscript() {
+        const segments = transcriptParser();
+
+        if (segments.length) {
+            savedTranscript = {videoId: renderedVideos.transcript.videoId, segments};
+        }
+    }
+
+    /**
+     * @param {RenderedVideo} renderedVideo
      * @returns {boolean} true if the elements appeared while the page showed the current video, and the page still shows it
      */
     function isRenderedForCurrentVideo(renderedVideo) {
@@ -462,10 +544,11 @@ function runAfTweakerForYoutube() {
 
     /**
      * @param {string|undefined} value
-     * @returns {boolean} true if the value is a time like "1:05" or "1:02:03"
+     * @returns {boolean} true if the value is a time like "1:05" or "1:02:03"; in some languages of YouTube
+     * (for example, Danish, Finnish and Indonesian) it is "1.05" and "1.02.03"
      */
     function isTime(value) {
-        return /^\d+(:\d+){1,2}$/.test(value ?? '');
+        return /^\d+([:.]\d+){1,2}$/.test(value ?? '');
     }
 
 
@@ -757,7 +840,7 @@ function runAfTweakerForYoutube() {
             return 0;
         }
 
-        const times = time.split(':').map(x => +x);
+        const times = time.split(/[:.]/).map(x => +x);
 
         return (times.at(-3) || 0) * 60 * 60 + (times.at(-2) || 0) * 60 + times.at(-1); // hours / minutes / seconds
     }
@@ -773,7 +856,8 @@ function runAfTweakerForYoutube() {
             const transcriptFontSize = isFontSize(fontSize) ? fontSize : defaultTranscriptFontSize;
 
             fontSizeStyle.textContent = `
-            ytd-transcript-segment-renderer yt-formatted-string {
+            ytd-transcript-segment-renderer yt-formatted-string,
+            transcript-segment-view-model [role=text] {
                 font-size: ${transcriptFontSize} !important;
                 line-height: 1.2;
             }
@@ -818,11 +902,19 @@ function runAfTweakerForYoutube() {
      * Used by the copy URL button and as the video link in the export.
      *
      * @returns {URL} the current page URL that keeps nothing but the video id: the "v" query param
-     * (or the path, for example "/live/<id>"); the hash is dropped too, since it can hold a time ("#t=20")
+     * (or the path, for example "/live/<id>"); the hash is dropped too, since it can hold a time ("#t=20").
+     * A clip keeps its own link; another URL without a video id (for example, "/@handle/live", which opens
+     * whatever the channel streams at the moment) gives way to the link to the shown video
      */
     function getVideoUrl() {
         const url = new URL(window.location.href);
         const videoId = url.searchParams.get('v');
+        const isClip = url.pathname.startsWith('/clip/');
+        const shownVideoUrl = getUrlVideoId() || isClip ? null : getShownVideoUrl();
+
+        if (shownVideoUrl) {
+            return shownVideoUrl;
+        }
 
         url.search = '';
         url.hash = '';
@@ -835,11 +927,30 @@ function runAfTweakerForYoutube() {
     }
 
     /**
+     * @returns {URL|null} the "/watch?v=<id>" link to the shown video; null if its id is unknown
+     */
+    function getShownVideoUrl() {
+        const videoId = getShownVideoId();
+
+        if (!videoId) {
+            return null;
+        }
+
+        const url = new URL('/watch', window.location.origin);
+
+        url.searchParams.set('v', videoId);
+
+        return url;
+    }
+
+    /**
      * @param {number} second
-     * @returns {string} the video URL (see getVideoUrl) that starts playback at this second
+     * @returns {string} the video URL (see getVideoUrl) that starts playback at this second; for a clip, it is the URL
+     * of the whole video, since a clip plays only its own part
      */
     function getVideoTimeUrl(second) {
-        const url = getVideoUrl();
+        const shownVideoUrl = getUrlVideoId() ? null : getShownVideoUrl();
+        const url = shownVideoUrl ?? getVideoUrl();
 
         url.searchParams.set('t', second + 's');
 
@@ -866,10 +977,32 @@ function runAfTweakerForYoutube() {
     }
 
     /**
-     * @returns {string|undefined} the channel link path, "/@handle" or "/channel/<id>"; unlike the name, it is unique
+     * @returns {string|undefined} what the speed is saved by: the channel link path, "/@handle" or "/channel/<id>" (unlike
+     * the name, it is unique), or, for a video of several channels, "collaboration:<their names>",
+     * since YouTube shows such names without links
      */
-    function getCurrentChannelPath() {
-        return getChannelLinkElement()?.pathname || undefined;
+    function getCurrentChannelKey() {
+        const channelPath = getChannelLinkElement()?.pathname;
+
+        if (channelPath) {
+            return channelPath;
+        }
+
+        const collaborationName = getCollaborationName();
+
+        return collaborationName ? collaborationKeyPrefix + collaborationName : undefined;
+    }
+
+    /**
+     * @returns {string|undefined} the names of the channels of a video of several channels, like "First and Second";
+     * undefined for a video of one channel and while the page still shows the previous video
+     */
+    function getCollaborationName() {
+        if (!isCurrentVideoShown()) {
+            return undefined;
+        }
+
+        return document.querySelector('ytd-watch-metadata #attributed-channel-name')?.textContent.trim() || undefined;
     }
 
     /**
@@ -899,6 +1032,7 @@ function runAfTweakerForYoutube() {
     }
 
     /**
+     * channelPath is a channel key, see getCurrentChannelKey.
      * Entries with channelName instead of channelPath were saved by earlier versions.
      *
      * @returns {{channelPath?: string, channelName?: string, speed: number}[]}
@@ -923,13 +1057,13 @@ function runAfTweakerForYoutube() {
 
     /**
      * @param {{channelPath?: string, channelName?: string, speed: number}} item
-     * @param {string|undefined} channelPath
+     * @param {string|undefined} channelKey
      * @param {string|undefined} channelName
      * @returns {boolean}
      */
-    function isSpeedItemOfChannel(item, channelPath, channelName) {
+    function isSpeedItemOfChannel(item, channelKey, channelName) {
         if (item.channelPath) {
-            return item.channelPath === channelPath;
+            return item.channelPath === channelKey;
         }
 
         return !!channelName && item.channelName === channelName;
@@ -939,9 +1073,9 @@ function runAfTweakerForYoutube() {
      * @param {number} speed
      */
     function saveSpeedForCurrentChannel(speed) {
-        const currentChannelPath = getCurrentChannelPath();
+        const currentChannelKey = getCurrentChannelKey();
 
-        if (!currentChannelPath || !speed) {
+        if (!currentChannelKey || !speed) {
             return;
         }
 
@@ -951,10 +1085,10 @@ function runAfTweakerForYoutube() {
         const maxDataLength = 50;
 
         const speedData = currentSpeedData
-            .filter(item => !isSpeedItemOfChannel(item, currentChannelPath, currentChannelName))
+            .filter(item => !isSpeedItemOfChannel(item, currentChannelKey, currentChannelName))
             .slice(0, maxDataLength - 1);
 
-        const newSpeedData = [ { channelPath: currentChannelPath, speed }, ...speedData];
+        const newSpeedData = [ { channelPath: currentChannelKey, speed }, ...speedData];
 
         try {
             localStorage.setItem(channelSpeedLSKey, JSON.stringify(newSpeedData));
@@ -968,9 +1102,9 @@ function runAfTweakerForYoutube() {
      * @returns {void}
      */
     function restoreSpeedForCurrentChannel() {
-        const currentChannelPath = getCurrentChannelPath();
+        const currentChannelKey = getCurrentChannelKey();
 
-        if (!currentChannelPath) {
+        if (!currentChannelKey) {
             return;
         }
 
@@ -978,8 +1112,8 @@ function runAfTweakerForYoutube() {
         const currentSpeedData = getSpeedLSDate();
 
         // an entry by path comes first; an entry by name is a fallback for data saved by earlier versions
-        const speedData = currentSpeedData.find(item => item.channelPath === currentChannelPath)
-            || currentSpeedData.find(item => isSpeedItemOfChannel(item, currentChannelPath, currentChannelName));
+        const speedData = currentSpeedData.find(item => item.channelPath === currentChannelKey)
+            || currentSpeedData.find(item => isSpeedItemOfChannel(item, currentChannelKey, currentChannelName));
 
         youtubePlayerSpeed = speedData?.speed || 1;
         setActiveSpeedButtonClass(youtubePlayerSpeed);
@@ -1007,7 +1141,7 @@ function runAfTweakerForYoutube() {
      * Right after navigation the channel is not known yet (see getChannelLinkElement), so the speed waits until it is.
      */
     function saveChosenSpeed() {
-        if (!chosenSpeed || !getCurrentChannelPath()) {
+        if (!chosenSpeed || !getCurrentChannelKey()) {
             return;
         }
 
@@ -1024,10 +1158,10 @@ function runAfTweakerForYoutube() {
     function autoResetSpeed() {
         // an error must not stop the check for good, so the next check is scheduled in any case
         try {
-            const currentChannelPath = getCurrentChannelPath();
+            const currentChannelKey = getCurrentChannelKey();
 
-            if (currentChannelPath !== lastChannelPath) {
-                lastChannelPath = currentChannelPath;
+            if (currentChannelKey !== lastChannelKey) {
+                lastChannelKey = currentChannelKey;
                 saveChosenSpeed();
                 restoreSpeedForCurrentChannel();
             }
@@ -1088,7 +1222,7 @@ function runAfTweakerForYoutube() {
 
     addStyles();
     migrateSpeedLSData();
-    lastChannelPath = getCurrentChannelPath();
+    lastChannelKey = getCurrentChannelKey();
     restoreSpeedForCurrentChannel();
     autoResetSpeed();
     watchRenderedVideos();

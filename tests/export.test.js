@@ -180,7 +180,37 @@ describe('Markdown download', () => {
         const { text } = await downloadMarkdown(extension);
 
         expect(text).toContain(`[${clipUrl}](${clipUrl})`);
+        // a clip plays only its own part, so the time links lead to the whole video
+        expect(text).toContain('[0:00](https://www.youtube.com/watch?v=source-video-id&t=0s)');
         expect(text).toContain('s0 s4 s8 ');
+    });
+
+    it('links to the shown video on the page of the current stream of a channel', async () => {
+        const streamUrl = 'https://www.youtube.com/watch?v=stream-id';
+
+        renderWatchPage({ videoId: 'stream-id', isTranscriptShown: true });
+        history.replaceState(null, '', '/@channel/live');
+        const extension = startExtension();
+
+        const { text } = await downloadMarkdown(extension);
+
+        expect(text).toContain(`[${streamUrl}](${streamUrl})`);
+        expect(text).toContain(`[0:00](${streamUrl}&t=0s)`);
+    });
+
+    it.each(['legacy', 'modern'])('reads times with dots, as in Danish, Finnish and Indonesian, in the %s markup', async (transcriptMarkup) => {
+        renderWatchPage({
+            segments: [{ time: '0.00', text: 'start' }, { time: '1.05', text: 'middle' }, { time: '1.02.03', text: 'end' }],
+            chapters: [{ time: '0.00', title: 'Intro' }, { time: '1.05', title: 'Main part' }],
+            transcriptMarkup,
+            isTranscriptShown: true,
+        });
+        const extension = startExtension();
+
+        const { text } = await downloadMarkdown(extension);
+
+        expect(text).toContain(`## Intro\n\n[0.00](${videoUrl}&t=0s)\n\nstart `);
+        expect(text).toContain(`## Main part\n\n[1.05](${videoUrl}&t=65s)\n\nmiddle end `);
     });
 
     it('takes the title from the video, not from the page title with the notification count', async () => {
@@ -297,10 +327,10 @@ describe('Markdown download', () => {
     });
 
     it('is not saved from the previous video\'s transcript left in another markup', async () => {
-        const page = renderWatchPage({ chapters: [{ time: '0:00', title: 'Intro' }], isTranscriptShown: true });
+        const page = renderWatchPage({ transcriptMarkup: 'legacy', chapters: [{ time: '0:00', title: 'Intro' }], isTranscriptShown: true });
         const extension = startExtension();
 
-        // the previous video had chapters (older markup), this one has none (newer markup, in a panel of its own)
+        // the previous video has the older markup, this one has the newer markup, in a panel of its own
         page.navigate({ videoId: 'another-video-id' });
         document.getElementById('panels').append(createElement('ytd-engagement-panel-section-list-renderer', {
             'target-id': modernTranscriptPanelTargetId,
@@ -319,6 +349,65 @@ describe('Markdown download', () => {
         const { text } = await downloadMarkdown(extension);
 
         expect(text).toContain('another video');
+    });
+
+    it('is saved when the transcripts of two videos start and end with the same lines', async () => {
+        const createSimilarSegments = text => [{ time: '0:00', text: '[Music]' }, { time: '0:05', text }, { time: '0:09', text: '[Applause]' }];
+        const page = renderWatchPage({ segments: createSimilarSegments('first video'), isTranscriptShown: true });
+        const extension = startExtension();
+
+        page.navigate({ videoId: 'another-video-id', segments: createSimilarSegments('another video') });
+        clickButton(buttonIds.loadTranscript);
+        vi.advanceTimersByTime(transcriptVideoCheckMilliseconds);
+
+        const { text } = await downloadMarkdown(extension);
+
+        expect(text).toContain('another video');
+    });
+
+    it('is not saved from the previous video\'s transcript that YouTube renders anew or twice', () => {
+        const segments = createSegments([0, 4, 8]);
+        const page = renderWatchPage({ segments, isTranscriptShown: true });
+        const extension = startExtension();
+
+        page.navigate({ videoId: 'another-video-id' });
+        page.replaceTranscript(segments);
+        vi.advanceTimersByTime(transcriptVideoCheckMilliseconds);
+        clickButton(buttonIds.download);
+        page.replaceTranscript([...segments, ...segments]);
+        vi.advanceTimersByTime(transcriptVideoCheckMilliseconds);
+        clickButton(buttonIds.download);
+
+        expect(extension.alert.mock.calls).toEqual([[previousVideoAlert], [previousVideoAlert]]);
+        expect(extension.downloads).toEqual([]);
+    });
+
+    it('is not saved from the transcript kept for the chapters tab of the previous video', () => {
+        const page = renderWatchPage({ chapters: [{ time: '0:00', title: 'Intro' }], isTranscriptShown: true });
+        const extension = startExtension();
+
+        page.clickTab('Chapters');
+        page.changeUrl('another-video-id');
+        clickButton(buttonIds.download);
+        page.showVideo({ videoId: 'another-video-id' });
+        clickButton(buttonIds.download);
+
+        expect(extension.alert).toHaveBeenCalledTimes(2);
+        expect(extension.downloads).toEqual([]);
+    });
+
+    it('uses the chapters that start and end like the chapters of the previous video', async () => {
+        const createSimilarChapters = title => [{ time: '0:00', title: 'Intro' }, { time: '0:04', title }, { time: '0:08', title: 'Outro' }];
+        const page = renderWatchPage({ chapters: createSimilarChapters('First topic'), isTranscriptShown: true });
+        const extension = startExtension();
+
+        page.navigate({ videoId: 'another-video-id', chapters: createSimilarChapters('Another topic') });
+        page.replaceTranscript(createSegments([0, 5, 9]));
+        vi.advanceTimersByTime(transcriptVideoCheckMilliseconds);
+
+        const { text } = await downloadMarkdown(extension);
+
+        expect(text).toContain('## Another topic');
     });
 
     it('does not use the chapters left from the previous video', async () => {

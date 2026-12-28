@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buttonIds, clickButton, startExtension } from './helpers/extension.js';
-import { chaptersPanelTargetId, createSegments, modernTranscriptPanelTargetId, renderWatchPage, transcriptPanelTargetId } from './helpers/youtube-page.js';
+import { createSegments, renderWatchPage } from './helpers/youtube-page.js';
 
 const chapters = [{ time: '0:00', title: 'Intro' }, { time: '0:20', title: 'Main part' }];
 const switchTimeoutMilliseconds = 30000;
@@ -14,7 +14,7 @@ describe('load transcript button', () => {
         vi.advanceTimersByTime(switchTimeoutMilliseconds);
 
         expect(page.events).toEqual(['show-transcript', 'transcript-loaded']);
-        expect(page.getExpandedPanelTargetId()).toBe(transcriptPanelTargetId);
+        expect(page.getOpenTabLabel()).toBe('Transcript');
     });
 
     it('logs an error when YouTube has no "Show transcript" button', () => {
@@ -37,7 +37,7 @@ describe('load transcript and open chapters button', () => {
         vi.advanceTimersByTime(loadMilliseconds + 1000);
 
         expect(page.events).toEqual(['show-transcript', 'transcript-loaded', 'tab:Chapters']);
-        expect(page.getExpandedPanelTargetId()).toBe(chaptersPanelTargetId);
+        expect(page.getOpenTabLabel()).toBe('Chapters');
     });
 
     it('clicks the chapters tab once', () => {
@@ -69,7 +69,26 @@ describe('load transcript and open chapters button', () => {
         clickButton(buttonIds.loadTranscriptAndOpenChapters);
         vi.advanceTimersByTime(1000);
 
-        expect(page.getExpandedPanelTargetId()).toBe(chaptersPanelTargetId);
+        expect(page.getOpenTabLabel()).toBe('Chapters');
+        // YouTube would render the transcript again, over the opened chapters
+        expect(page.events).toEqual(['tab:Chapters']);
+    });
+
+    it.each(['legacy', 'modern'])('switches again after the user returns to the transcript, in the %s markup', (transcriptMarkup) => {
+        const page = renderWatchPage({ chapters, transcriptMarkup, transcriptLoadMilliseconds: 1000 });
+        startExtension();
+
+        clickButton(buttonIds.loadTranscriptAndOpenChapters);
+        vi.advanceTimersByTime(2000);
+        page.clickTab('Transcript');
+        vi.advanceTimersByTime(2000);
+
+        expect(page.getOpenTabLabel()).toBe('Transcript');
+
+        clickButton(buttonIds.loadTranscriptAndOpenChapters);
+        vi.advanceTimersByTime(2000);
+
+        expect(page.getOpenTabLabel()).toBe('Chapters');
     });
 
     it('stays on the transcript of a video without chapters', () => {
@@ -81,7 +100,7 @@ describe('load transcript and open chapters button', () => {
         vi.advanceTimersByTime(switchTimeoutMilliseconds * 2);
 
         expect(page.events).toEqual(['show-transcript', 'transcript-loaded']);
-        expect(page.getExpandedPanelTargetId()).toBe(modernTranscriptPanelTargetId);
+        expect(page.getOpenTabLabel()).toBe('Transcript');
         expect(error).not.toHaveBeenCalled();
     });
 
@@ -95,7 +114,7 @@ describe('load transcript and open chapters button', () => {
         vi.advanceTimersByTime(switchTimeoutMilliseconds);
 
         expect(page.events).not.toContain('tab:Chapters');
-        expect(page.getExpandedPanelTargetId()).toBe(transcriptPanelTargetId);
+        expect(page.getOpenTabLabel()).toBe('Transcript');
     });
 
     it('is cancelled when the user opens another video', () => {
@@ -137,7 +156,7 @@ describe('load transcript and open chapters button', () => {
         vi.advanceTimersByTime(2000);
 
         expect(page.events).toEqual(['show-transcript', 'transcript-loaded', 'tab:Chapters']);
-        expect(page.getExpandedPanelTargetId()).toBe(chaptersPanelTargetId);
+        expect(page.getOpenTabLabel()).toBe('Chapters');
     });
 
     it('gives up after 30 seconds when the transcript does not load', () => {

@@ -11,6 +11,8 @@ const mainScriptSource = readFileSync(path.join(extensionDirectory, 'main.js'), 
 const idPrefix = 'af-tweaker-for-youtube-';
 
 export const buttonRowId = 'af-tweaker-for-youtube-buttons';
+// the id of versions up to 8.3.0, before the extension was renamed
+export const legacyButtonRowId = 'youtube-transcript-to-text-chrome-extension-buttons';
 export const activeButtonClass = idPrefix + 'active-button';
 export const speedStorageKey = idPrefix + 'channel-speed-data';
 // the key of versions up to 8.3.0, before the extension was renamed

@@ -1,3 +1,12 @@
+2026-12-28 v 9.1.0
+    The export works after "load transcript and open chapters" with YouTube's new transcript panel.
+    "Load transcript and open chapters" opens the chapters again after a return to the transcript tab.
+    The transcript font size setting applies to YouTube's new transcript panel.
+    The export works when YouTube shows times with dots, like "1.05" (Danish, Finnish, Indonesian and other languages).
+    The export no longer refuses a transcript that starts and ends like the transcript of the previous video.
+    Speed is remembered for videos of several channels.
+    Copy URL and the export link to the video itself on pages like "/@channel/live"; time links in the export of a clip lead to the whole video.
+    The buttons keep working in open tabs after the extension is updated in Firefox.
 2026-12-28 v 9.0.0
     The extension is renamed to "AF Tweaker for YouTube".
     The speeds saved for channels by earlier versions are kept.
