@@ -6,37 +6,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { startBrowser, wait } from './browser.js';
 import { Recorder } from './recorder.js';
+import { button, mainVideoUrl, openVideo, otherChannelVideoUrl, shortsButton, shortsChannelUrl, transcriptSelector } from './youtube.js';
 
 const outputPath = path.join(import.meta.dirname, 'output/scenes');
 const parallelScenesCount = 3;
 const attemptsCount = 3;
 
-// videos of NASA and of the Blender Foundation; both have chapters and a transcript
-const mainVideoUrl = 'https://www.youtube.com/watch?v=Zezt6EsG9WE';
-const otherChannelVideoUrl = 'https://www.youtube.com/watch?v=RTRF_VseX1k';
-const shortsChannelUrl = 'https://www.youtube.com/@NASA/shorts';
-
-const button = (name) => `#af-tweaker-for-youtube-${name}`;
-const shortsButton = (name) => `#af-tweaker-for-youtube-shorts-${name}`;
-const transcriptSelector = 'transcript-segment-view-model, ytd-transcript-segment-renderer';
 const chaptersPanelSelector = 'ytd-engagement-panel-section-list-renderer[target-id$=-chapters][visibility$=EXPANDED]';
 const rowZoom = { selector: button('buttons'), scale: 2 };
-
-const openVideo = async (recorder, url) => {
-    await recorder.page.navigate(url);
-    await recorder.page.waitForSelector(button('buttons'));
-    await recorder.page.waitForSelector('#button-container.ytd-video-description-transcript-section-renderer button');
-
-    await recorder.page.waitFor(() => {
-        const video = document.querySelector('#movie_player video');
-
-        if (video.paused) {
-            video.play();
-        }
-
-        return !document.querySelector('#movie_player.ad-showing') && video.currentTime > 1 && video.readyState > 2;
-    }, [], 40000);
-};
 
 const loadTranscript = async (recorder) => {
     await recorder.page.evaluate((selector) => document.querySelector(selector).click(), button('reload'));
@@ -46,7 +23,7 @@ const loadTranscript = async (recorder) => {
 
 const scenes = {
     async buttons(recorder) {
-        await openVideo(recorder, mainVideoUrl);
+        await openVideo(recorder.page, mainVideoUrl);
         await recorder.start();
         await recorder.step('intro');
         await wait(3000);
@@ -62,7 +39,7 @@ const scenes = {
     },
 
     async transcript(recorder) {
-        await openVideo(recorder, mainVideoUrl);
+        await openVideo(recorder.page, mainVideoUrl);
         await recorder.start();
         await recorder.step('load', rowZoom);
         await wait(1200);
@@ -76,7 +53,7 @@ const scenes = {
         await wait(2000);
 
         await recorder.pause();
-        await openVideo(recorder, mainVideoUrl);
+        await openVideo(recorder.page, mainVideoUrl);
         await recorder.start();
         await recorder.step('chapters', rowZoom);
         await wait(1500);
@@ -88,7 +65,7 @@ const scenes = {
     },
 
     async newTab(recorder) {
-        await openVideo(recorder, mainVideoUrl);
+        await openVideo(recorder.page, mainVideoUrl);
         await loadTranscript(recorder);
         const oldTargets = await recorder.browser.getPageTargets();
         await recorder.start();
@@ -116,7 +93,7 @@ const scenes = {
         const downloadPath = path.join(recorder.directory, 'download');
         fs.mkdirSync(downloadPath);
         await recorder.browser.connection.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath });
-        await openVideo(recorder, mainVideoUrl);
+        await openVideo(recorder.page, mainVideoUrl);
         await loadTranscript(recorder);
         await recorder.start();
         await recorder.step('download', rowZoom);
@@ -132,7 +109,7 @@ const scenes = {
     async copyUrl(recorder) {
         const url = `${mainVideoUrl}&list=PLiuUQ9asub3Ta8mqP5LNiOhOygRzue8kN&index=2&t=42s`;
         await recorder.browser.connection.send('Browser.grantPermissions', { permissions: ['clipboardReadWrite'] });
-        await openVideo(recorder, url);
+        await openVideo(recorder.page, url);
         await recorder.start();
         await recorder.step('copy', rowZoom);
         await wait(1500);
@@ -144,7 +121,7 @@ const scenes = {
 
     async speed(recorder) {
         const getSpeed = () => recorder.page.evaluate(() => document.querySelector('#movie_player video').playbackRate);
-        await openVideo(recorder, mainVideoUrl);
+        await openVideo(recorder.page, mainVideoUrl);
         await recorder.start();
         await recorder.step('set', rowZoom);
         await wait(1300);
@@ -153,14 +130,14 @@ const scenes = {
         const speeds = [await getSpeed()];
 
         await recorder.pause();
-        await openVideo(recorder, otherChannelVideoUrl);
+        await openVideo(recorder.page, otherChannelVideoUrl);
         await recorder.start();
         await recorder.step('otherChannel', rowZoom);
         await wait(3500);
         speeds.push(await getSpeed());
 
         await recorder.pause();
-        await openVideo(recorder, mainVideoUrl);
+        await openVideo(recorder.page, mainVideoUrl);
         await recorder.start();
         await recorder.step('restored', rowZoom);
         await wait(3800);
@@ -214,7 +191,7 @@ const scenes = {
     async home(recorder) {
         // without the watch history, the home page of a signed-out user is empty
         for (const url of [mainVideoUrl, otherChannelVideoUrl]) {
-            await openVideo(recorder, url);
+            await openVideo(recorder.page, url);
             await wait(9000);
         }
 

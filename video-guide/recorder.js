@@ -80,7 +80,7 @@ const pageStyle = `
     #related ytd-ad-slot-renderer, #player-ads, #masthead-ad { display: none !important; }
 `;
 
-const addPageStyle = (css) => {
+export const addPageStyle = (css) => {
     const add = () => {
         const style = document.createElement('style');
         style.textContent = css;
