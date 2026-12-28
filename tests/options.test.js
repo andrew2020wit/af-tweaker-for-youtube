@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeChrome, extensionDirectory } from './helpers/extension.js';
 
 const fontSizeStorageKey = 'transcriptFontSizeYtExt';
+const fullyShownPercentStorageKey = 'homeRowFullyShownPercent';
 const optionsHtml = readFileSync(path.join(extensionDirectory, 'options.html'), 'utf8');
 const optionsScriptSource = readFileSync(path.join(extensionDirectory, 'options.js'), 'utf8');
 
@@ -38,6 +39,13 @@ function openOptionsPage(storedItems = {}) {
  */
 function getCheckboxStates() {
     return Object.fromEntries([...document.querySelectorAll('input[type=checkbox]')].map(checkbox => [checkbox.id, checkbox.checked]));
+}
+
+/**
+ * @returns {HTMLInputElement}
+ */
+function getPercentInput() {
+    return document.getElementById('home-row-fully-shown-percent');
 }
 
 describe('options page', () => {
@@ -130,8 +138,47 @@ describe('options page', () => {
             isShortsSaveButtonHidden: false,
             isShortsShareButtonHidden: false,
             isShortsRemixButtonHidden: true,
+            [fullyShownPercentStorageKey]: 97,
         });
         expect(status.textContent).toBe('Options saved.');
+    });
+
+    it('shows the saved percent of a fully shown row, 97 by default', () => {
+        openOptionsPage();
+
+        expect(getPercentInput().value).toBe('97');
+
+        openOptionsPage({ [fullyShownPercentStorageKey]: 92 });
+
+        expect(getPercentInput().value).toBe('92');
+    });
+
+    it.each([
+        [' 90 ', 90],
+        ['99.5', 99.5],
+        ['100', 100],
+        ['', 97],
+    ])('saves the percent of a fully shown row "%s" as %s', (value, expectedPercent) => {
+        const { chrome, saveButton, status } = openOptionsPage({ [fullyShownPercentStorageKey]: 92 });
+
+        getPercentInput().value = value;
+        saveButton.click();
+
+        expect(chrome.items[fullyShownPercentStorageKey]).toBe(expectedPercent);
+        expect(getPercentInput().value).toBe(String(expectedPercent));
+        expect(status.textContent).toBe('Options saved.');
+    });
+
+    it.each(['89.9', '100.1', '-95', '97%', 'many'])('saves nothing and shows an error when the percent is "%s"', (value) => {
+        const { chrome, input, saveButton, status } = openOptionsPage({ [fontSizeStorageKey]: '18px' });
+
+        input.value = '22px';
+        getPercentInput().value = value;
+        saveButton.click();
+
+        expect(chrome.items).toEqual({ [fontSizeStorageKey]: '18px' });
+        expect(status.textContent).toBe('Not a percent from 90 to 100.');
+        expect(status.classList.contains('error')).toBe(true);
     });
 
     it.each([

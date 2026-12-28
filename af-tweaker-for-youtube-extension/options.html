@@ -129,6 +129,12 @@
             <label class="checkbox-label"><input type="checkbox" id="shorts-share-button-hidden"> hide YouTube's "Share" button</label>
             <label class="checkbox-label"><input type="checkbox" id="shorts-remix-button-hidden"> hide YouTube's "Remix" button</label>
         </div>
+        <h2>Home page</h2>
+        <div class="form-group">
+            <label for="home-row-fully-shown-percent">Space: a row of videos counts as fully shown from, %</label>
+            <input type="text" inputmode="decimal" id="home-row-fully-shown-percent" placeholder="97">
+            <div class="hint">Space moves the bottom row to the top of the screen. If at least this part of its height is already visible, the next row goes to the top instead. From 90 to 100. Leave empty for the default, 97.</div>
+        </div>
         <div class="actions">
             <button id="save-button">Save</button>
             <div id="status"></div>

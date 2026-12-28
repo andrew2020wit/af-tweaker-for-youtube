@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { startExtension } from './helpers/extension.js';
+import { createFakeChrome, startExtension } from './helpers/extension.js';
 import { headerHeight, renderHomePage, rowGap, rowHeight, windowHeight } from './helpers/home-page.js';
 
+const fullyShownPercentStorageKey = 'homeRowFullyShownPercent';
 const pageHeight = windowHeight - headerHeight;
 
 /**
@@ -32,10 +33,10 @@ function openHomePage(options) {
 
 /**
  * @param {ReturnType<typeof renderHomePage>} page
- * @param {number} visibleHeight how much of the third row the next page would show without the alignment
+ * @param {number} shownHeight how much of the third row is above the bottom edge of the window
  */
-function showPartOfThirdRowOnNextPage(page, visibleHeight) {
-    page.setScrollPosition(page.rowTops[2] + rowHeight - visibleHeight - windowHeight);
+function showPartOfThirdRow(page, shownHeight) {
+    page.setScrollPosition(page.rowTops[2] + shownHeight - windowHeight);
 }
 
 describe('Space on the home page', () => {
@@ -54,18 +55,43 @@ describe('Space on the home page', () => {
     });
 
     it.each([
-        ['this row if more than a half of it would be visible', rowHeight / 2 + 1, 2],
-        ['the next row if a half of it would be visible', rowHeight / 2, 3],
-        ['the next row if less than a half of it would be visible', rowHeight / 2 - 1, 3],
-        ['this row if the page would start in the gap before it', rowHeight + rowGap / 2, 2],
-    ])('starts the page with %s', (_, visibleHeight, expectedRowIndex) => {
+        ['the bottom row if a small part of it is shown', 1, 2],
+        ['the bottom row if less than 97% of it is shown', rowHeight * 0.96, 2],
+        ['the next row if 97% of the bottom row is shown', rowHeight * 0.975, 3],
+        ['the next row if the bottom row is shown in full', rowHeight + rowGap / 2, 3],
+    ])('starts the next page with %s', (_, shownHeight, expectedRowIndex) => {
         const page = openHomePage();
 
-        showPartOfThirdRowOnNextPage(page, visibleHeight);
+        showPartOfThirdRow(page, shownHeight);
         pressSpace();
         page.finishScroll();
 
         expect(page.getScrollPosition()).toBe(page.rowTops[expectedRowIndex] - headerHeight);
+    });
+
+    it('takes the percent of a fully shown row from the settings and applies its change at once', () => {
+        const page = renderHomePage();
+        const chrome = createFakeChrome({ [fullyShownPercentStorageKey]: 90 });
+        const getTopRowIndex = () => {
+            showPartOfThirdRow(page, rowHeight * 0.93);
+            pressSpace();
+            page.finishScroll();
+
+            return page.rowTops.indexOf(page.getScrollPosition() + headerHeight);
+        };
+
+        startExtension({ chrome });
+
+        expect(getTopRowIndex()).toBe(3);
+
+        chrome.storage.local.set({ [fullyShownPercentStorageKey]: 95 });
+
+        expect(getTopRowIndex()).toBe(2);
+
+        chrome.storage.local.set({ [fullyShownPercentStorageKey]: 90 });
+        chrome.storage.local.remove(fullyShownPercentStorageKey);
+
+        expect(getTopRowIndex()).toBe(2);
     });
 
     it('scrolls smoothly, or at once if the user has turned animations off', () => {
@@ -112,13 +138,23 @@ describe('Space on the home page', () => {
         expect(page.getScrollPosition()).toBe(page.rowTops[3] - headerHeight);
     });
 
-    it('scrolls by one page without the alignment through a shelf that does not fit on the screen', () => {
-        const page = openHomePage({ rows: [{ isShelf: true, height: 2000 }, {}, {}, {}] });
+    it('shows a shelf that does not fit on the screen from its top, then page by page, and then aligns the row after it', () => {
+        const page = openHomePage({ rows: [{}, { isShelf: true, height: 2000 }, {}, {}, {}] });
+        const shelfPosition = page.rowTops[1] - headerHeight;
+        const positions = [];
 
-        pressSpace();
-        page.finishScroll();
+        for (let i = 0; i < 4; i++) {
+            pressSpace();
+            page.finishScroll();
+            positions.push(page.getScrollPosition());
+        }
 
-        expect(page.getScrollPosition()).toBe(pageHeight);
+        expect(positions).toEqual([
+            shelfPosition,
+            shelfPosition + pageHeight,
+            shelfPosition + pageHeight * 2,
+            page.rowTops[3] - headerHeight,
+        ]);
     });
 
     it('goes to the end of the page after the last row and leaves further presses to the browser', () => {

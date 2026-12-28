@@ -14,10 +14,15 @@ function runAfTweakerForYoutubeHome() {
         '[role=dialog], ytd-popup-container, .html5-video-player',
     ].join(', ');
 
-    const minimalVisiblePart = 0.5;
+    // the chrome.storage.local key with its default value; options.js has the same
+    const fullyShownPercentKey = 'homeRowFullyShownPercent';
+    const defaultFullyShownPercent = 97;
+
     // the browser rounds scroll positions to physical pixels
     const positionTolerance = 2;
 
+    // a row shown at least by this percent of its height counts as shown in full
+    let fullyShownPercent = defaultFullyShownPercent;
     // where the smooth scroll started here goes; null when there is none
     let scrollTarget = null;
 
@@ -58,26 +63,21 @@ function runAfTweakerForYoutubeHome() {
     }
 
     /**
-     * Finds the row at the top of the next page: if more than a half of it would be visible there, the page starts with it,
-     * otherwise with the row after it.
+     * Finds the row for the top of the next page: the first one that the current page does not show in full.
      *
-     * @param {{top: number, bottom: number}[]} rows
-     * @param {number} nextPageTop where the next page would start without the alignment, in page coordinates
-     * @param {number} pageHeight
+     * @param {number} pageTop the top edge of the current page, under the header
+     * @param {number} pageBottom
      * @returns {{top: number, bottom: number}|null} null if there is nothing to align
      */
-    function getNextTopRow(rows, nextPageTop, pageHeight) {
-        const rowIndex = rows.findIndex(row => row.bottom > nextPageTop);
-        const row = rows[rowIndex];
+    function getNextTopRow(pageTop, pageBottom) {
+        const nextTopRow = getRows().find(row => (pageBottom - row.top) / (row.bottom - row.top) * 100 < fullyShownPercent);
 
-        // a row that does not fit on the screen is not aligned: a part of it would be skipped or shown again
-        if (!row || row.bottom - row.top > pageHeight) {
+        // a row higher than the page is already at its top: the rest of the row comes next
+        if (!nextTopRow || nextTopRow.top <= pageTop + positionTolerance) {
             return null;
         }
 
-        const visiblePart = (row.bottom - Math.max(row.top, nextPageTop)) / (row.bottom - row.top);
-
-        return visiblePart > minimalVisiblePart ? row : rows[rowIndex + 1] ?? null;
+        return nextTopRow;
     }
 
     /**
@@ -85,18 +85,11 @@ function runAfTweakerForYoutubeHome() {
      * @returns {number|null} the position of the next page, with a row right under the header if possible; null if the page cannot be scrolled
      */
     function getNextScrollPosition(scrollPosition) {
-        const rows = getRows();
-
-        if (!rows.length) {
-            return null;
-        }
-
         const headerHeight = getHeaderHeight();
-        const pageHeight = window.innerHeight - headerHeight;
-        const nextPageTop = scrollPosition + window.innerHeight;
-        const nextTopRow = getNextTopRow(rows, nextPageTop, pageHeight);
+        const pageBottom = scrollPosition + window.innerHeight;
+        const nextPageTop = getNextTopRow(scrollPosition + headerHeight, pageBottom)?.top ?? pageBottom;
         const maximalPosition = document.documentElement.scrollHeight - window.innerHeight;
-        const nextScrollPosition = Math.min((nextTopRow?.top ?? nextPageTop) - headerHeight, maximalPosition);
+        const nextScrollPosition = Math.min(nextPageTop - headerHeight, maximalPosition);
 
         return nextScrollPosition > scrollPosition + positionTolerance ? nextScrollPosition : null;
     }
@@ -123,7 +116,7 @@ function runAfTweakerForYoutubeHome() {
     function handleKeydown(event) {
         const hasModifier = event.ctrlKey || event.altKey || event.metaKey || event.shiftKey;
 
-        if (event.key !== ' ' || hasModifier || event.defaultPrevented || window.location.pathname !== '/') {
+        if (event.key !== ' ' || hasModifier || event.defaultPrevented || window.location.pathname !== '/' || !document.querySelector(gridItemSelector)) {
             return;
         }
 
@@ -153,6 +146,24 @@ function runAfTweakerForYoutubeHome() {
 
         window.scrollTo({ top: nextScrollPosition, behavior: isMotionReduced ? 'instant' : 'smooth' });
     }
+
+    function watchSettings() {
+        if (typeof chrome === 'undefined' || !chrome.storage?.local) {
+            return;
+        }
+
+        chrome.storage.local.get([fullyShownPercentKey], (result) => {
+            fullyShownPercent = result?.[fullyShownPercentKey] ?? defaultFullyShownPercent;
+        });
+
+        chrome.storage.onChanged?.addListener((changes, areaName) => {
+            if (areaName === 'local' && changes[fullyShownPercentKey]) {
+                fullyShownPercent = changes[fullyShownPercentKey].newValue ?? defaultFullyShownPercent;
+            }
+        });
+    }
+
+    watchSettings();
 
     // on window in the bubbling phase, to come after YouTube's own handlers and leave the keys they have used
     window.addEventListener('keydown', handleKeydown);

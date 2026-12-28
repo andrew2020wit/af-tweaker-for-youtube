@@ -37,6 +37,7 @@ On Shorts it works differently:
 - Hide YouTube's "Save", "Share" and "Remix" buttons (each has its own checkbox in the settings)
 
 On the home page, Space scrolls by whole rows of videos: the top row is fully visible, right under the YouTube header.
+The next page starts with the bottom row that was not fully shown (from what percent a row counts as fully shown is set in the settings, 97% by default).
 
 ## Limitations
 

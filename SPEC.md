@@ -359,14 +359,17 @@ A button whose icon YouTube has changed is not hidden until the extension is upd
 
 ## 11. Home page: scrolling with Space
 
-Works only on the home page (`/`), not on the other pages with a grid of videos (subscriptions, channels, search). There is no setting for it.
+Works only on the home page (`/`), not on the other pages with a grid of videos (subscriptions, channels, search).
 
 - Space scrolls down by one page, like the browser does, but the new page starts with a whole row of videos: the top edge of the row is right under YouTube's header
   (the search bar and the bar with topics, which stay on the screen). It is one smooth scroll, or a jump if the user has turned animations off in the system.
-- The row is chosen by where the page would start without the alignment, that is, by the row cut by the bottom edge of the screen:
-  if more than 50% of its height would be visible on the new page, the page starts with this row, otherwise with the next one.
+- The new page starts with the bottom row of the screen, the one that is shown only in part. If at least 97% of its height is already visible, it counts as fully shown,
+  and the page starts with the next row. So nothing is skipped, except the hidden 3% at most.
+- The percent is set on the options page, in the "Home page" group: from 90 to 100, 97 by default (`homeRowFullyShownPercent` in `chrome.storage.local`).
+  Another value is not saved, and an error is shown; an empty field is saved as the default. A change applies to open YouTube tabs immediately, without a reload.
 - A shelf across the whole page, like "Shorts", counts as a row.
-- The page is scrolled without the alignment when the row does not fit on the screen, or when the next row is not loaded yet; the scroll never goes beyond the end of the page.
+- A row that does not fit on the screen goes to the top too, and the next presses scroll through the rest of it page by page.
+- The page is scrolled without the alignment when the next row is not loaded yet; the scroll never goes beyond the end of the page.
 - A press during the scroll continues from the row the scroll goes to, so quick presses skip no rows on the way.
 - Space keeps its usual action in text fields, on buttons (also the topic that has just been clicked), in menus, dialogs and players,
   and while the focus is in a part of the page that can be scrolled itself, like a long side menu. Space with Ctrl, Alt, Shift or Meta is left alone too: Shift+Space scrolls up as usual.
@@ -378,6 +381,7 @@ Works only on the home page (`/`), not on the other pages with a grid of videos 
 | `localStorage` (www.youtube.com) | `af-tweaker-for-youtube-channel-speed-data` | JSON array of `{channelPath, speed}` (`channelPath` is `collaboration:<names>` for videos of several channels; entries saved up to 8.0.0: `{channelName, speed}`), newest first, up to 300 | speed buttons |
 | `chrome.storage.local` | `transcriptFontSizeYtExt`                                | CSS font size string              | options page         |
 | `chrome.storage.local` | `isShorts...` (10.5)                                     | booleans                          | options page         |
+| `chrome.storage.local` | `homeRowFullyShownPercent` (11)                          | number, 90–100                    | options page         |
 
 ## 13. Known limitations
 

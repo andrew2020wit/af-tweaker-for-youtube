@@ -30,7 +30,7 @@ All extension source lives in [af-tweaker-for-youtube-extension/](af-tweaker-for
 - [main.js](af-tweaker-for-youtube-extension/main.js) — the content script for regular videos (single IIFE `runAfTweakerForYoutube`, no modules/bundler).
 - [shorts.js](af-tweaker-for-youtube-extension/shorts.js) — the content script for Shorts (single IIFE `runAfTweakerForYoutubeShorts`). The content scripts share no code or state.
 - [home.js](af-tweaker-for-youtube-extension/home.js) — the content script for the home page (single IIFE `runAfTweakerForYoutubeHome`).
-- [options.html](af-tweaker-for-youtube-extension/options.html) / [options.js](af-tweaker-for-youtube-extension/options.js) — settings page (transcript font size, Shorts buttons), persisted via `chrome.storage.local`.
+- [options.html](af-tweaker-for-youtube-extension/options.html) / [options.js](af-tweaker-for-youtube-extension/options.js) — settings page (transcript font size, Shorts buttons, the home page scroll), persisted via `chrome.storage.local`.
 - [changelog.txt](af-tweaker-for-youtube-extension/changelog.txt) — dated, hand-written changelog; update this when shipping a version bump.
 
 The extension has no build system, bundler or dependencies — plain JS/HTML/CSS loaded directly by the browser.
@@ -99,9 +99,10 @@ Everything runs inside one closure injected at `document_end`. Key pieces, since
 ## Architecture notes (home.js, the home page)
 
 - **The target is computed, not corrected**: the browser's own page scroll is cancelled and replaced with one smooth `scrollTo()` to the row, instead of a second scroll after it.
-  A page is the window without YouTube's fixed header (`#masthead-container` and `#chips-wrapper`), so the default page scroll starts exactly where the previous page ended.
+  The target is the first row that is not fully shown at the bottom of the window, put right under YouTube's fixed header (`#masthead-container` and `#chips-wrapper`).
 - **Rows are found by position**: the grid (`ytd-rich-grid-renderer > #contents`) is a flat list of `ytd-rich-item-renderer`, without elements for rows; items with the same top are one row.
   `ytd-rich-section-renderer` is a shelf across the grid.
 - **`scrollTarget`** is where the current scroll goes; the next press counts from it. It is dropped on `scrollend`, which also comes when the user interrupts the scroll.
 - **Space** is handled on `window` in the bubbling phase, unlike in `shorts.js`: YouTube's handlers come first, and a key they have used (`defaultPrevented`) is left alone.
   YouTube keeps the hidden home page in the DOM, so the handler checks the URL.
+- The setting key and its default value are listed both in `home.js` and in `options.js`; keep them in sync. The limits are checked only in `options.js`.
