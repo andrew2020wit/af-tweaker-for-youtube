@@ -250,8 +250,8 @@ describe('playback speed', () => {
         expect(localStorage.getItem(legacySpeedStorageKey)).toBe(legacyData);
     });
 
-    it('keeps the 50 most recent channels', () => {
-        saveSpeeds(Array.from({ length: 50 }, (_, index) => ({ channelPath: `/@channel-${index}`, speed: 2 })));
+    it('keeps the 300 most recent channels', () => {
+        saveSpeeds(Array.from({ length: 300 }, (_, index) => ({ channelPath: `/@channel-${index}`, speed: 2 })));
         renderWatchPage({ channel: firstChannel });
         startExtension();
 
@@ -259,9 +259,9 @@ describe('playback speed', () => {
 
         const savedSpeeds = readSavedSpeeds();
 
-        expect(savedSpeeds).toHaveLength(50);
+        expect(savedSpeeds).toHaveLength(300);
         expect(savedSpeeds[0]).toEqual({ channelPath: '/@first', speed: 1.5 });
-        expect(savedSpeeds.at(-1)).toEqual({ channelPath: '/@channel-48', speed: 2 });
+        expect(savedSpeeds.at(-1)).toEqual({ channelPath: '/@channel-298', speed: 2 });
     });
 
     it('is applied but not saved when the channel is unknown', () => {

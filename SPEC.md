@@ -282,7 +282,7 @@ and the alert "The link was not copied to the clipboard." is shown.
   Such a video is identified by `collaboration:<names>` in place of the path, separately from the speeds of the channels themselves.
 - The channel is known only while the page shows the current video (5.1.1): right after navigation the header still shows the previous video's channel.
 - When the speed is set and the channel is known, `{channelPath, speed}` is saved as the first entry of a list in `localStorage`
-  (key `af-tweaker-for-youtube-channel-speed-data`); older entries for the same channel are removed; the list keeps up to 50 channels.
+  (key `af-tweaker-for-youtube-channel-speed-data`); older entries for the same channel are removed; the list keeps up to 300 channels.
 - A speed set while the channel is not known yet is saved once the page shows the channel of the video it was set on;
   if another video is opened before that, it is not saved.
 - On script start and whenever the channel changes (checked every 200 ms), the saved speed of the new channel is restored, or 1x if there is none.
@@ -358,7 +358,7 @@ A button whose icon YouTube has changed is not hidden until the extension is upd
 
 | Storage                | Key                                                     | Value                             | Written by           |
 |------------------------|---------------------------------------------------------|-----------------------------------|----------------------|
-| `localStorage` (www.youtube.com) | `af-tweaker-for-youtube-channel-speed-data` | JSON array of `{channelPath, speed}` (`channelPath` is `collaboration:<names>` for videos of several channels; entries saved up to 8.0.0: `{channelName, speed}`), newest first, up to 50 | speed buttons |
+| `localStorage` (www.youtube.com) | `af-tweaker-for-youtube-channel-speed-data` | JSON array of `{channelPath, speed}` (`channelPath` is `collaboration:<names>` for videos of several channels; entries saved up to 8.0.0: `{channelName, speed}`), newest first, up to 300 | speed buttons |
 | `chrome.storage.local` | `transcriptFontSizeYtExt`                                | CSS font size string              | options page         |
 | `chrome.storage.local` | `isShorts...` (10.5)                                     | booleans                          | options page         |
 

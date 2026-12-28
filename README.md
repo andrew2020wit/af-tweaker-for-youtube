@@ -27,7 +27,7 @@ Now it's an extension with several features that I sometimes use.
 If you turn it on, it will reset the speed for the video player, so you can set speed only with this extension.
 Live streams are the exception: there YouTube's own speed control keeps working.
 
-It remembers the speed and restores it when you reload the page (up to 50 channels).
+It remembers the speed and restores it when you reload the page (up to 300 channels).
 
 On Shorts it works differently:
 

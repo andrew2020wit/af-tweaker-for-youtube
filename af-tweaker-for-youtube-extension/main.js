@@ -1082,7 +1082,7 @@ function runAfTweakerForYoutube() {
         const currentChannelName = getCurrentChannelName();
         const currentSpeedData = getSpeedLSDate();
 
-        const maxDataLength = 50;
+        const maxDataLength = 300;
 
         const speedData = currentSpeedData
             .filter(item => !isSpeedItemOfChannel(item, currentChannelKey, currentChannelName))
