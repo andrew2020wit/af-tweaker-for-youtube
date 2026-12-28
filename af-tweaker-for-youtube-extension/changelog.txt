@@ -1,3 +1,6 @@
+2026-12-28 v 9.2.1
+    Regular videos: the export includes the chapters that YouTube generates itself, not only the ones by the author of the video.
+    Regular videos: "load transcript and open chapters" opens the chapters also when YouTube shows the transcript in a panel without tabs.
 2026-12-28 v 9.2.0
     Shorts: a fullscreen button; it can be turned off in the settings.
     Shorts: a double speed button; the next video starts at the normal speed.

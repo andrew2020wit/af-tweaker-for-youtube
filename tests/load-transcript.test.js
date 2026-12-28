@@ -104,6 +104,60 @@ describe('load transcript and open chapters button', () => {
         expect(error).not.toHaveBeenCalled();
     });
 
+    describe('when YouTube shows the transcript in a panel without tabs', () => {
+        const isPanelShown = panel => panel.getAttribute('visibility') === 'ENGAGEMENT_PANEL_VISIBILITY_EXPANDED';
+
+        it.each([false, true])('opens the chapters next to the transcript after it is loaded (generated chapters: %s)', (hasAutoChapters) => {
+            const page = renderWatchPage({ chapters, hasAutoChapters, hasTabs: false, transcriptLoadMilliseconds: 3000 });
+            startExtension();
+
+            clickButton(buttonIds.loadTranscriptAndOpenChapters);
+            vi.advanceTimersByTime(switchTimeoutMilliseconds * 2);
+
+            expect(page.events).toEqual(['show-transcript', 'transcript-loaded', 'view-all-chapters']);
+            expect(isPanelShown(page.chaptersPanel)).toBe(true);
+            expect(isPanelShown(page.transcriptPanel)).toBe(true);
+        });
+
+        it('opens the chapters again after the user closes them', () => {
+            const page = renderWatchPage({ chapters, hasTabs: false });
+            startExtension();
+
+            clickButton(buttonIds.loadTranscriptAndOpenChapters);
+            vi.advanceTimersByTime(2000);
+            page.chaptersPanel.setAttribute('visibility', 'ENGAGEMENT_PANEL_VISIBILITY_HIDDEN');
+            clickButton(buttonIds.loadTranscriptAndOpenChapters);
+            vi.advanceTimersByTime(2000);
+
+            expect(isPanelShown(page.chaptersPanel)).toBe(true);
+        });
+
+        it('stays on the transcript without an error when YouTube has no button for the chapters', () => {
+            const page = renderWatchPage({ chapters, hasAutoChapters: true, hasTabs: false, hasShowChaptersButton: false });
+            startExtension();
+            const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+            clickButton(buttonIds.loadTranscriptAndOpenChapters);
+            vi.advanceTimersByTime(switchTimeoutMilliseconds * 2);
+
+            expect(page.events).toEqual(['show-transcript', 'transcript-loaded']);
+            expect(isPanelShown(page.chaptersPanel)).toBe(false);
+            expect(error).not.toHaveBeenCalled();
+        });
+
+        it('does not open the chapters after a click on the load transcript button', () => {
+            const page = renderWatchPage({ chapters, hasTabs: false, transcriptLoadMilliseconds: 3000 });
+            startExtension();
+
+            clickButton(buttonIds.loadTranscriptAndOpenChapters);
+            vi.advanceTimersByTime(1000);
+            clickButton(buttonIds.loadTranscript);
+            vi.advanceTimersByTime(switchTimeoutMilliseconds);
+
+            expect(page.events).not.toContain('view-all-chapters');
+        });
+    });
+
     it('is cancelled by a click on the load transcript button', () => {
         const page = renderWatchPage({ chapters, transcriptLoadMilliseconds: 3000 });
         startExtension();
