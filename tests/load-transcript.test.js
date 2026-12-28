@@ -40,6 +40,17 @@ describe('load transcript and open chapters button', () => {
         expect(page.getOpenTabLabel()).toBe('Chapters');
     });
 
+    it('opens the chapters, not the timeline, when the panel has three tabs', () => {
+        const page = renderWatchPage({ chapters, hasTimelineTab: true, transcriptLoadMilliseconds: 1000 });
+        startExtension();
+
+        clickButton(buttonIds.loadTranscriptAndOpenChapters);
+        vi.advanceTimersByTime(switchTimeoutMilliseconds * 2);
+
+        expect(page.events).toEqual(['show-transcript', 'transcript-loaded', 'tab:Chapters']);
+        expect(page.getOpenTabLabel()).toBe('Chapters');
+    });
+
     it('clicks the chapters tab once', () => {
         const page = renderWatchPage({ chapters, transcriptLoadMilliseconds: 1000 });
         startExtension();

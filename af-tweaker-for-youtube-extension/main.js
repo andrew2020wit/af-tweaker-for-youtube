@@ -357,8 +357,8 @@ function runAfTweakerForYoutube() {
     function getChaptersTab() {
         const tabs = document.querySelectorAll('ytd-engagement-panel-section-list-renderer[visibility=ENGAGEMENT_PANEL_VISIBILITY_EXPANDED] #header #subheader button[role=tab]');
 
-        // the tabs are "Chapters" and "Transcript", in this order; their labels are localized
-        return tabs.length > 1 ? tabs[0] : null;
+        // the tabs are "Chapters" and "Transcript", in this order, some videos have "Timeline" before them; the labels are localized
+        return tabs.length > 1 ? tabs[tabs.length - 2] : null;
     }
 
     /**

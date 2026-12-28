@@ -1,6 +1,6 @@
 # Specification: AF Tweaker for YouTube
 
-This document describes what the extension does and how it behaves, as implemented in version 9.2.1.
+This document describes what the extension does and how it behaves, as implemented in version 9.2.2.
 The source of truth is [main.js](af-tweaker-for-youtube-extension/main.js) (regular videos), [shorts.js](af-tweaker-for-youtube-extension/shorts.js) (Shorts) and [home.js](af-tweaker-for-youtube-extension/home.js) (the home page); update this file when behavior changes.
 
 ## 1. Purpose
@@ -89,6 +89,7 @@ YouTube would render the transcript again, over the chapters opened right after 
 YouTube behavior this relies on:
 
 - For a video with chapters, YouTube opens an "In this video" panel with two tabs: "Chapters" and "Transcript" (in this order, labels localized).
+  Some videos have a third tab, "Timeline", before them; so the chapters tab is recognized as the last but one.
 - For a video without chapters, YouTube opens a transcript panel without tabs.
 - Some visitors get the transcript panel without tabs for a video with chapters too (YouTube decides it for a visitor, not for a video).
   Then the "View all" button of the "Chapters" section in the video description opens the chapters in a panel of its own, above the transcript panel;
@@ -106,9 +107,9 @@ Algorithm: a check runs every 200 ms.
 1. Until the expanded panel contains transcript segments of the current video, keep waiting.
    The segments left from the previous video (5.1.1) do not count: clicking the chapters tab would cancel the loading of this video's transcript.
 2. Once the transcript is shown:
-   - if the expanded panel has at least two tabs and the first one (chapters) is selected (`aria-selected`), the switch is done;
+   - if the expanded panel has at least two tabs and the last but one (chapters) is selected (`aria-selected`), the switch is done;
      without tabs, the switch is done if a chapters panel is expanded;
-   - otherwise, if the expanded panel has at least two tabs, click the first one and check again;
+   - otherwise, if the expanded panel has at least two tabs, click the last but one and check again;
    - otherwise, if the video has no chapters (the current video's chapters list is empty, see 5.1.1), stop: the panel stays on the transcript;
    - otherwise click "View all" of the "Chapters" section in the description, if it is there, and check again.
 3. The check stops without switching when:
