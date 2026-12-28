@@ -64,6 +64,9 @@ How they work:
 Do not change the gecko id in the manifest (`youtube-transcript-to-text@andrew2020wit`, from the extension's former name):
 Firefox would treat the extension as a different add-on, and installed copies would stop getting updates.
 
+Bump the version with every change of the extension, do not add changes to the entry of an existing version:
+small fixes and adjustments raise the last number (9.2.0 → 9.2.1).
+
 When bumping the version, update `version` in [manifest.json](af-tweaker-for-youtube-extension/manifest.json) and add a dated entry
 at the top of [changelog.txt](af-tweaker-for-youtube-extension/changelog.txt), in the format of the existing entries: a `YYYY-MM-DD v X.Y.Z` line
 followed by lines indented with 4 spaces, one change per line, without bullet characters.
