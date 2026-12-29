@@ -12,7 +12,7 @@ https://youtu.be/gofnkepYstI
 
 ## Расширение для Chrome
 
-[chromewebstore](https://chromewebstore.google.com/detail/save-youtube-transcript-a/cmahblfkoacaigpfdefeoapecbccogoo)
+[chromewebstore](https://chromewebstore.google.com/detail/af-tweaker-for-youtube/cmahblfkoacaigpfdefeoapecbccogoo)
 
 ## Расширение для Firefox
 

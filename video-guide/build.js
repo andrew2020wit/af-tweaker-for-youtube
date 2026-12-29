@@ -21,7 +21,7 @@ const fadeSeconds = 0.2;
 const colorFilter = 'scale=out_range=tv:out_color_matrix=bt709,format=yuv420p';
 const footage = { x: 160, y: 24, width: 1600, height: 900 };
 
-const chromeStoreUrl = 'https://chromewebstore.google.com/detail/save-youtube-transcript-a/cmahblfkoacaigpfdefeoapecbccogoo';
+const chromeStoreUrl = 'https://chromewebstore.google.com/detail/af-tweaker-for-youtube/cmahblfkoacaigpfdefeoapecbccogoo';
 const firefoxUrl = 'https://addons.mozilla.org/firefox/addon/af-tweaker-for-youtube/';
 
 const escapeHtml = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');

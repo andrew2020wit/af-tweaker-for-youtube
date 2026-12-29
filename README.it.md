@@ -12,7 +12,7 @@ Ora è un'estensione con diverse funzioni che uso di tanto in tanto.
 
 ## Estensione per Chrome
 
-[chromewebstore](https://chromewebstore.google.com/detail/save-youtube-transcript-a/cmahblfkoacaigpfdefeoapecbccogoo)
+[chromewebstore](https://chromewebstore.google.com/detail/af-tweaker-for-youtube/cmahblfkoacaigpfdefeoapecbccogoo)
 
 ## Estensione per Firefox
 

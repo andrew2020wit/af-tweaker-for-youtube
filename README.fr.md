@@ -12,7 +12,7 @@ C'est désormais une extension avec plusieurs fonctions que j'utilise de temps e
 
 ## Extension pour Chrome
 
-[chromewebstore](https://chromewebstore.google.com/detail/save-youtube-transcript-a/cmahblfkoacaigpfdefeoapecbccogoo)
+[chromewebstore](https://chromewebstore.google.com/detail/af-tweaker-for-youtube/cmahblfkoacaigpfdefeoapecbccogoo)
 
 ## Extension pour Firefox
 
