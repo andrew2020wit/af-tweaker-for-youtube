@@ -33,7 +33,7 @@ export const shortsButtonIds = {
 
 export const buttonIds = {
     loadTranscript: idPrefix + 'reload',
-    loadTranscriptAndOpenChapters: idPrefix + 'reload-with-chapters',
+    openChapters: idPrefix + 'open-chapters',
     openInNewTab: idPrefix + 'new-tab',
     download: idPrefix + 'download',
     copyUrl: idPrefix + 'copy-url',

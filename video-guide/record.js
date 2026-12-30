@@ -30,7 +30,7 @@ const scenes = {
         await recorder.step('row', rowZoom);
         await wait(700);
 
-        for (const name of ['reload', 'reload-with-chapters', 'new-tab', 'download', 'copy-url', 'single-speed', '1-5-speed', 'double-speed']) {
+        for (const name of ['reload', 'open-chapters', 'new-tab', 'download', 'copy-url', 'single-speed', '1-5-speed', 'double-speed']) {
             await recorder.hover(button(name), 350);
             await wait(250);
         }
@@ -57,7 +57,7 @@ const scenes = {
         await recorder.start();
         await recorder.step('chapters', rowZoom);
         await wait(1500);
-        await recorder.click(button('reload-with-chapters'));
+        await recorder.click(button('open-chapters'));
         await recorder.page.waitForSelector(chaptersPanelSelector);
         await wait(500);
         await recorder.step('chaptersLoaded');

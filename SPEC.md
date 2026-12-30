@@ -7,7 +7,8 @@ The source of truth is [main.js](af-tweaker-for-youtube-extension/main.js) (regu
 
 The extension adds a row of buttons to the YouTube watch page to:
 
-- open the video transcript (optionally switching the side panel to the chapters list);
+- open the video transcript;
+- open the list of the video chapters;
 - export the loaded transcript, merged with chapters, as a Markdown file or as a readable page in a new tab;
 - copy a cleaned-up link to the current video;
 - force a playback speed (1x, 1.5x, 2x) that is remembered per channel.
@@ -59,7 +60,7 @@ the button of the current speed has a translucent green background.
 | # | Icon               | Tooltip                                     | Action                                           |
 |---|--------------------|---------------------------------------------|--------------------------------------------------|
 | 1 | circular arrow     | load transcript                             | [Load transcript](#41-load-transcript)           |
-| 2 | list               | load transcript and open chapters           | [Load transcript and open chapters](#42-load-transcript-and-open-chapters) |
+| 2 | list               | open chapters                               | [Open chapters](#42-open-chapters)               |
 | 3 | window with a plus | open loaded transcript in new tab           | [New tab view](#62-new-tab-view)                 |
 | 4 | download arrow     | download loaded transcript                  | [Markdown download](#61-markdown-download)       |
 | 5 | two sheets         | copy to clipboard cleared current video url | [Copy clean URL](#7-copy-clean-url)              |
@@ -67,7 +68,7 @@ the button of the current speed has a translucent green background.
 | 7 | "1.5X"             | set playback speed to 1.5                   | [Playback speed](#8-playback-speed)              |
 | 8 | "2X"               | set playback speed to 2                     | [Playback speed](#8-playback-speed)              |
 
-## 4. Loading the transcript
+## 4. Loading the transcript and opening the chapters
 
 The extension does not fetch the transcript itself: it makes YouTube render it in the side panel and later reads it from the DOM.
 Export buttons work only with a transcript that is rendered or has been rendered for the current video (5.1.2).
@@ -76,48 +77,32 @@ Export buttons work only with a transcript that is rendered or has been rendered
 
 - Clicks YouTube's "Show transcript" button in the video description
   (`#button-container.ytd-video-description-transcript-section-renderer button`).
-- The side panel stays on the transcript tab.
+- YouTube opens the transcript in the side panel: in a panel of its own or in the "Transcript" tab (see 4.2).
 - If the "Show transcript" button is not found, an error is logged to the console and nothing else happens.
-- Cancels a pending switch to the chapters tab started by button 2.
 
-### 4.2 Load transcript and open chapters
+### 4.2 Open chapters
 
-Does the same as 4.1, then switches the side panel to the chapters tab or, if the panel has no tabs, opens the chapters panel next to it.
-If the open panel already shows the transcript of the current video, "Show transcript" is not clicked:
-YouTube would render the transcript again, over the chapters opened right after the click.
+Opens only the chapters: clicks the "View all" button of the "Chapters" section in the video description. "Show transcript" is not clicked,
+so the transcript never opens in a panel of its own next to the chapters.
 
-YouTube behavior this relies on:
+- The transcript is not loaded: to export it, load it with button 1.
+- A transcript that is already open in a panel of its own stays open, and the chapters open above it.
+- A transcript that is already open in a tab gives way to the chapters tab; it is kept for the export (5.1.2).
+- If the page still shows the previous video (5.1.1), the alert "The page still shows the previous video. Open the chapters when it shows this one."
+  is shown and nothing opens.
+- If the current video's chapters list is empty (5.1.1, 5.3) or there is no "View all" button, the alert "Chapters not found. Maybe this video has no chapters."
+  is shown and nothing opens.
 
-- For a video with chapters, YouTube opens an "In this video" panel with two tabs: "Chapters" and "Transcript" (in this order, labels localized).
-  Some videos have a third tab, "Timeline", before them; so the chapters tab is recognized as the last but one.
-- For a video without chapters, YouTube opens a transcript panel without tabs.
-- Some visitors get the transcript panel without tabs for a video with chapters too (YouTube decides it for a visitor, not for a video).
-  Then the "View all" button of the "Chapters" section in the video description opens the chapters in a panel of its own, above the transcript panel;
-  the transcript stays on the page.
+YouTube behavior this relies on (December 2026; YouTube decides the variant for a visitor, not for a video):
+
+- Some visitors get one "In this video" panel with the tabs "Chapters" and "Transcript" (labels localized; some videos have a third tab, "Timeline", before them).
+  "View all" opens it on the chapters tab; the transcript tab stays in the background, not loaded.
+  Opening the chapters tab removes the transcript segments from the page and, if they are still loading, cancels the loading.
+- Other visitors get panels without tabs: "View all" opens the chapters in a panel of its own, "Show transcript" opens the transcript in another one,
+  and both can be open at once.
 - A video has chapters by its author (panel `engagement-panel-macro-markers-description-chapters`) or the ones generated by YouTube
   (`engagement-panel-macro-markers-auto-chapters`); both work the same way. For some videos the page has a list of generated chapters
   that YouTube does not show anywhere: no tab, no "View all".
-- Clicking the chapters tab before the transcript segments are rendered cancels the transcript loading. The loading time varies from a fraction of a second to several seconds.
-- As of December 2026, both tabs are in one panel. Opening the chapters tab removes the transcript segments from the page and gives the panel
-  the `target-id` of the chapters panel (`engagement-panel-macro-markers-description-chapters`); after a return to the transcript tab the panel keeps it.
-  Before that, each tab was a panel of its own, and the segments stayed in the hidden transcript panel. Both variants are supported.
-
-Algorithm: a check runs every 200 ms.
-
-1. Until the expanded panel contains transcript segments of the current video, keep waiting.
-   The segments left from the previous video (5.1.1) do not count: clicking the chapters tab would cancel the loading of this video's transcript.
-2. Once the transcript is shown:
-   - if the expanded panel has at least two tabs and the last but one (chapters) is selected (`aria-selected`), the switch is done;
-     without tabs, the switch is done if a chapters panel is expanded;
-   - otherwise, if the expanded panel has at least two tabs, click the last but one and check again;
-   - otherwise, if the video has no chapters (the current video's chapters list is empty, see 5.1.1), stop: the panel stays on the transcript;
-   - otherwise click "View all" of the "Chapters" section in the description, if it is there, and check again.
-3. The check stops without switching when:
-   - 30 seconds have passed since the click (an error is logged to the console if the transcript has not loaded);
-   - any of the two load buttons is clicked again (the newer click takes over);
-   - the current video changes (5.1.1).
-
-Export works from the chapters tab too: the transcript is kept (5.1.2).
 
 ## 5. Transcript extraction
 
@@ -155,7 +140,7 @@ To tell them apart, the content script checks whether the rendered segments (the
 and, if they have, remembers the video the page shows at that moment.
 They are compared by their text without repeated lines, since YouTube can render the same transcript anew or twice.
 The text is read only when the count of the elements, the first or the last one is different, so that long transcripts do not slow the page down.
-The check runs every 500 ms, on export, during the switch to the chapters tab (4.2)
+The check runs every 500 ms, on export, on a click on "open chapters" (4.2)
 and on YouTube's `yt-page-data-updated` event, which comes right before the page switches to another video.
 
 - If the segments appeared while the page showed another video, or the page does not show the current video yet,

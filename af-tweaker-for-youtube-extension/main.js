@@ -5,8 +5,6 @@ function runAfTweakerForYoutube() {
     let lastChannelKey = null;
     // a speed chosen with a button and not saved yet, see saveChosenSpeed
     let chosenSpeed = null;
-    // incremented by every transcript load click to cancel a pending switch to the chapters tab
-    let chaptersTabSwitchId = 0;
     // the video that the page showed when the rendered transcript segments and chapters appeared, see updateRenderedVideo
     const renderedVideos = {
         transcript: createRenderedVideo(),
@@ -20,7 +18,7 @@ function runAfTweakerForYoutube() {
     const downloadHtmlElementId = idPrefix + 'download';
     const newTabHtmlElementId = idPrefix + 'new-tab';
     const reloadButtonId = idPrefix + 'reload';
-    const reloadWithChaptersButtonId = idPrefix + 'reload-with-chapters';
+    const openChaptersButtonId = idPrefix + 'open-chapters';
     const doubleSpeedButtonId = idPrefix + 'double-speed';
     const singleSpeedButtonId = idPrefix + 'single-speed';
     const speed15ButtonId = idPrefix + '1-5-speed';
@@ -38,8 +36,6 @@ function runAfTweakerForYoutube() {
     const speeds = [1, 1.5, 2];
     // the panels with the chapters by the author of the video and with the ones YouTube has generated; a video has one of them
     const chaptersPanelTargetIds = ['engagement-panel-macro-markers-description-chapters', 'engagement-panel-macro-markers-auto-chapters'];
-    const chaptersTabSwitchTimeoutMilliseconds = 30000;
-    const chaptersTabSwitchCheckIntervalMilliseconds = 200;
     const renderedVideosCheckIntervalMilliseconds = 500;
     const speedCheckIntervalMilliseconds = 200;
     // the browser reads the file after the download click, asynchronously; FileSaver.js waits 40 seconds as well
@@ -53,7 +49,7 @@ function runAfTweakerForYoutube() {
                 <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px"><path d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v280H520v-80h168q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q77 0 139-44t87-116h84q-28 106-114 173t-196 67Z"/></svg>
 			</div>
 
-			<div id="${reloadWithChaptersButtonId}" title="load transcript and open chapters"
+			<div id="${openChaptersButtonId}" title="open chapters"
 			style="cursor: pointer; width: 24px; height: 24px; display: block; fill: currentcolor;">
                 <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px"><path d="M120-280v-80h560v80H120Zm0-160v-80h560v80H120Zm0-160v-80h560v80H120Zm680 320q-17 0-28.5-11.5T760-320q0-17 11.5-28.5T800-360q17 0 28.5 11.5T840-320q0 17-11.5 28.5T800-280Zm0-160q-17 0-28.5-11.5T760-480q0-17 11.5-28.5T800-520q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440Zm0-160q-17 0-28.5-11.5T760-640q0-17 11.5-28.5T800-680q17 0 28.5 11.5T840-640q0 17-11.5 28.5T800-600Z"/></svg>
 			</div>
@@ -126,8 +122,8 @@ function runAfTweakerForYoutube() {
             clickToLoadTranscript();
         });
 
-        document.getElementById(reloadWithChaptersButtonId).addEventListener("click", () => {
-            clickToLoadTranscriptAndOpenChapters();
+        document.getElementById(openChaptersButtonId).addEventListener("click", () => {
+            clickToOpenChapters();
         });
 
         document.getElementById(downloadHtmlElementId).addEventListener("click", () => {
@@ -221,124 +217,41 @@ function runAfTweakerForYoutube() {
         return title || document.title.replace(/^\(\d+\) /, '').replace(/ - YouTube$/, '');
     }
 
-    /**
-     * @returns {boolean} true if YouTube's "Show transcript" button was found and clicked
-     */
     function clickToLoadTranscript() {
-        chaptersTabSwitchId++;
-
         const button = document.querySelector('#button-container.ytd-video-description-transcript-section-renderer button');
 
         if (!button) {
             console.error('AF Tweaker for YouTube: clickToLoadTranscript: button not found.');
 
-            return false;
+            return;
         }
 
         button.click();
-
-        return true;
     }
 
-    function clickToLoadTranscriptAndOpenChapters() {
+    /**
+     * Opens the chapters only: YouTube's "Show transcript" button is not clicked, since some users get the transcript in a panel of its own,
+     * which would stay open next to the chapters. Other users get one panel with tabs, where the transcript tab stays in the background.
+     */
+    function clickToOpenChapters() {
+        // if the transcript is open in a panel with tabs, YouTube removes it from the page here; it is saved for the export
         updateRenderedVideos();
 
-        if (isCurrentVideoTranscriptShown()) {
-            // no click on "Show transcript": YouTube would render the transcript again, over the chapters opened right after it
-            chaptersTabSwitchId++;
-        } else if (!clickToLoadTranscript()) {
-            return;
-        }
-
-        switchToChaptersTab(chaptersTabSwitchId, getCurrentVideoId(), Date.now(), false);
-    }
-
-    /**
-     * Switches the "In this video" panel from the transcript tab to the chapters tab or, if YouTube has opened
-     * the transcript in a panel without tabs, opens the chapters panel next to it.
-     * Re-checks itself until the chapters are open: clicking the chapters tab before the transcript
-     * segments are rendered cancels the transcript loading, and the loading time varies.
-     *
-     * @param {number} switchId
-     * @param {string|null} videoId
-     * @param {number} startTime
-     * @param {boolean} isTranscriptLoaded
-     */
-    function switchToChaptersTab(switchId, videoId, startTime, isTranscriptLoaded) {
-        if (switchId !== chaptersTabSwitchId || videoId !== getCurrentVideoId()) {
-            return;
-        }
-
-        if (Date.now() - startTime > chaptersTabSwitchTimeoutMilliseconds) {
-            // with a loaded transcript it is not an error: YouTube does not show some of the chapters lists it has on the page
-            if (!isTranscriptLoaded) {
-                console.error('AF Tweaker for YouTube: switchToChaptersTab: timeout.');
-            }
+        if (!isCurrentVideoShown()) {
+            alert('The page still shows the previous video. Open the chapters when it shows this one.');
 
             return;
         }
 
-        updateRenderedVideos();
+        const button = getCurrentVideoChapters().length ? getShowChaptersButton() : null;
 
-        const isTranscriptLoadedNow = isTranscriptLoaded || isCurrentVideoTranscriptShown();
+        if (!button) {
+            alert('Chapters not found. Maybe this video has no chapters.');
 
-        if (isTranscriptLoadedNow) {
-            const chaptersTab = getChaptersTab();
-
-            if (isChaptersTabShown(chaptersTab)) {
-                return;
-            }
-
-            if (chaptersTab) {
-                // YouTube removes the transcript from the page here; updateRenderedVideos has saved it for the export
-                chaptersTab.click();
-            } else if (!getCurrentVideoChapters().length) {
-                // the panel has no tabs when the video has no chapters
-                return;
-            } else {
-                // some users get the transcript in a panel without tabs for a video with chapters too
-                getShowChaptersButton()?.click();
-            }
+            return;
         }
 
-        setTimeout(() => {
-            switchToChaptersTab(switchId, videoId, startTime, isTranscriptLoadedNow);
-        }, chaptersTabSwitchCheckIntervalMilliseconds);
-    }
-
-    /**
-     * Call updateRenderedVideos first.
-     *
-     * @returns {boolean} true if the open panel shows the transcript of the current video; the segments left from
-     * the previous video do not count: a click on the chapters tab would cancel the loading of the current transcript
-     */
-    function isCurrentVideoTranscriptShown() {
-        return isTranscriptShown() && isRenderedForCurrentVideo(renderedVideos.transcript);
-    }
-
-    /**
-     * @returns {boolean}
-     */
-    function isTranscriptShown() {
-        const segment = document.querySelector('ytd-engagement-panel-section-list-renderer[visibility=ENGAGEMENT_PANEL_VISIBILITY_EXPANDED] :is(ytd-transcript-segment-renderer, transcript-segment-view-model)');
-
-        return !!segment;
-    }
-
-    /**
-     * @param {HTMLElement|null} chaptersTab
-     * @returns {boolean}
-     */
-    function isChaptersTabShown(chaptersTab) {
-        // the target-id of the panel does not tell the tabs apart: after a return from the chapters to the transcript,
-        // the panel with the transcript keeps the target-id of the chapters panel
-        if (chaptersTab) {
-            return chaptersTab.getAttribute('aria-selected') === 'true';
-        }
-
-        return chaptersPanelTargetIds.some(targetId => {
-            return document.querySelector(`ytd-engagement-panel-section-list-renderer[target-id=${targetId}][visibility=ENGAGEMENT_PANEL_VISIBILITY_EXPANDED]`);
-        });
+        button.click();
     }
 
     /**
@@ -349,16 +262,6 @@ function runAfTweakerForYoutube() {
         const chaptersSection = sections.find(section => section.querySelector('ytd-macro-markers-list-item-renderer'));
 
         return chaptersSection?.querySelector('[id=navigation-button] button') ?? null;
-    }
-
-    /**
-     * @returns {HTMLElement|null}
-     */
-    function getChaptersTab() {
-        const tabs = document.querySelectorAll('ytd-engagement-panel-section-list-renderer[visibility=ENGAGEMENT_PANEL_VISIBILITY_EXPANDED] #header #subheader button[role=tab]');
-
-        // the tabs are "Chapters" and "Transcript", in this order, some videos have "Timeline" before them; the labels are localized
-        return tabs.length > 1 ? tabs[tabs.length - 2] : null;
     }
 
     /**

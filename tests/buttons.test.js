@@ -24,7 +24,7 @@ describe('button row', () => {
 
         expect(buttons.map(button => [button.id, button.title])).toEqual([
             [buttonIds.loadTranscript, 'load transcript'],
-            [buttonIds.loadTranscriptAndOpenChapters, 'load transcript and open chapters'],
+            [buttonIds.openChapters, 'open chapters'],
             [buttonIds.openInNewTab, 'open loaded transcript in new tab'],
             [buttonIds.download, 'download loaded transcript'],
             [buttonIds.copyUrl, 'copy to clipboard cleared current video url'],

@@ -1,3 +1,6 @@
+2026-12-30 v 9.2.3
+    Regular videos: the "load transcript and open chapters" button is now "open chapters": it opens only the chapters, without the transcript next to them.
+    Regular videos: "open chapters" reports when the video has no chapters.
 2026-12-28 v 9.2.2
     Regular videos: "load transcript and open chapters" opens the chapters, not the timeline, when YouTube's panel has the "Timeline" tab too.
 2026-12-28 v 9.2.1

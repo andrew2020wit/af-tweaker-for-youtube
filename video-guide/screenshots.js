@@ -70,14 +70,14 @@ const captures = {
         await wait(7000);
 
         const watchPage = await capture(page);
-        const names = ['reload', 'reload-with-chapters', 'new-tab', 'download', 'copy-url', 'single-speed', '1-5-speed', 'double-speed'];
+        const names = ['reload', 'open-chapters', 'new-tab', 'download', 'copy-url', 'single-speed', '1-5-speed', 'double-speed'];
         const icons = await captureIcons(page, names.map(button), 30);
 
         await clickButton(page, button('copy-url'));
         await wait(300);
         const copiedUrl = await page.evaluate(() => navigator.clipboard.readText());
 
-        await clickButton(page, button('reload-with-chapters'));
+        await clickButton(page, button('open-chapters'));
         await page.waitForSelector('ytd-engagement-panel-section-list-renderer[target-id$=-chapters][visibility$=EXPANDED]');
         await wait(1500);
         const chaptersPage = await capture(page);
@@ -177,7 +177,7 @@ const makeMarkdownHtml = (markdown) => markdown.split('\n').slice(0, 60).map((li
 }).join('\n');
 
 const makeScreenshots = (data) => {
-    const iconLabels = ['Load transcript', 'Load with chapters', 'Read in a new tab', 'Save as Markdown', 'Copy clean link'];
+    const iconLabels = ['Load transcript', 'Open chapters', 'Read in a new tab', 'Save as Markdown', 'Copy clean link'];
     const icons = iconLabels.map((label, index) => `<div class="icon"><img src="${data.icons[index]}">${label}</div>`).join('');
     const speedIcons = data.icons.slice(iconLabels.length).map((icon) => `<img src="${icon}">`).join('');
 
@@ -186,7 +186,7 @@ const makeScreenshots = (data) => {
             <img class="page" src="${data.watchPage}">
             <div class="callout icons">${icons}<div class="icon speed"><div>${speedIcons}</div>Speed, remembered for each channel</div></div>`,
 
-        '2-transcript-and-chapters': `<h1>Transcript and chapters with one click</h1><img class="page" src="${data.chaptersPage}">`,
+        '2-transcript-and-chapters': `<h1>Transcript and chapters next to the video</h1><img class="page" src="${data.chaptersPage}">`,
 
         '3-export': `<h1>Read the transcript in a new tab or save it as a file</h1>
             <div class="half" style="left: 12px"><div class="label">New tab</div><img src="${data.transcriptPage}"></div>

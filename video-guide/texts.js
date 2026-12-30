@@ -16,14 +16,14 @@ export const texts = {
             buttons: {
                 heading: 'Buttons under the video',
                 intro: 'The extension adds a row of buttons between the player and the video title.',
-                row: 'Load the transcript, open it with chapters, read it in a new tab, download it, copy the link, set the speed.',
+                row: 'Load the transcript, open the chapters, read the transcript in a new tab, download it, copy the link, set the speed.',
             },
             transcript: {
                 heading: 'Transcript',
                 load: 'The first button loads the transcript. Do this before exporting it.',
                 loaded: 'The transcript opens next to the video, in a larger font.',
-                chapters: 'The second button loads the transcript and opens the list of chapters.',
-                chaptersLoaded: 'Now jump between the chapters. The loaded transcript can still be exported.',
+                chapters: 'The second button opens the list of chapters.',
+                chaptersLoaded: 'Now jump between the chapters. If the transcript is loaded, it can still be exported.',
             },
             newTab: {
                 heading: 'Read in a new tab',
@@ -89,14 +89,14 @@ export const texts = {
             buttons: {
                 heading: 'Кнопки под видео',
                 intro: 'Расширение добавляет ряд кнопок между плеером и названием видео.',
-                row: 'Загрузить расшифровку, открыть её с главами, читать в новой вкладке, скачать, скопировать ссылку, выбрать скорость.',
+                row: 'Загрузить расшифровку, открыть главы, читать расшифровку в новой вкладке, скачать её, скопировать ссылку, выбрать скорость.',
             },
             transcript: {
                 heading: 'Расшифровка',
                 load: 'Первая кнопка загружает расшифровку. Сделайте это перед экспортом.',
                 loaded: 'Расшифровка открывается рядом с видео, более крупным шрифтом.',
-                chapters: 'Вторая кнопка загружает расшифровку и открывает список глав.',
-                chaptersLoaded: 'Теперь можно переходить по главам. Загруженную расшифровку по-прежнему можно экспортировать.',
+                chapters: 'Вторая кнопка открывает список глав.',
+                chaptersLoaded: 'Теперь можно переходить по главам. Если расшифровка загружена, её по-прежнему можно экспортировать.',
             },
             newTab: {
                 heading: 'Чтение в новой вкладке',
